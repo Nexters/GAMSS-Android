@@ -32,10 +32,10 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
 
     val gauge by derivedStateOf { state.gauge }
 
-    fun tap(): Boolean {
+    fun tap(onFinished: (score: Int) -> Unit): Boolean {
         val next = state.tap()
         if (next === state) return false
-        state = next
+        update(next, onFinished)
         return true
     }
 
@@ -53,15 +53,19 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
     }
 
     fun advance(deltaMs: Long, onFinished: (score: Int) -> Unit) {
-        val wasFinished = isFinished
-        state = state.advance(deltaMs)
-        if (!wasFinished && isFinished) onFinished(state.score)
+        update(state.advance(deltaMs), onFinished)
+    }
+
+    private fun update(next: ClickerGameState, onFinished: (score: Int) -> Unit) {
+        val finishing = state.phase != ClickerGamePhase.Finished && next.phase == ClickerGamePhase.Finished
+        state = next
+        if (finishing) onFinished(next.score)
     }
 
     companion object {
         val Saver = listSaver<ClickerGameController, Long>(
-            save = { with(it.state) { listOf(score.toLong(), elapsedMs) } },
-            restore = { ClickerGameController(ClickerGameState(score = it[0].toInt(), elapsedMs = it[1])) },
+            save = { with(it.state) { listOf(taps.toLong(), elapsedMs) } },
+            restore = { ClickerGameController(ClickerGameState(taps = it[0].toInt(), elapsedMs = it[1])) },
         )
     }
 }

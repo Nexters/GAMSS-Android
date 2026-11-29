@@ -67,7 +67,7 @@ fun ClickerGameScreen(
         onBackClick = onBackClick,
         // 소리와 진동은 점수에 반영된 입력에만 낸다.
         onKeyPress = {
-            if (game.tap()) {
+            if (game.tap(onFinished = viewModel::onGameFinished)) {
                 keySound.play()
                 haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
             }
@@ -230,7 +230,7 @@ private fun ClickerGameCountdownPreview() {
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun ClickerGamePlayingPreview() {
-    ClickerGamePreview(ClickerGameState.playing(score = 232, playedMs = 12_300L))
+    ClickerGamePreview(ClickerGameState.playing(taps = 232, playedMs = 12_300L))
 }
 
 @Preview(name = "Finished", showBackground = true, widthDp = 402, heightDp = 874)
@@ -238,7 +238,7 @@ private fun ClickerGamePlayingPreview() {
 @Suppress("UnusedPrivateMember")
 private fun ClickerGameFinishedPreview() {
     ClickerGamePreview(
-        ClickerGameState.finished(score = 232),
+        ClickerGameState.finished(taps = 232),
         topScores = listOf(ClickerScoreRecord(score = 232, playedAtMillis = 1_764_000_000_000L)),
     )
 }
@@ -247,5 +247,5 @@ private fun ClickerGameFinishedPreview() {
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun ClickerGameSmallPreview() {
-    ClickerGamePreview(ClickerGameState.playing(score = 80))
+    ClickerGamePreview(ClickerGameState.playing(taps = 80))
 }

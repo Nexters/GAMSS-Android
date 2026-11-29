@@ -1,8 +1,10 @@
 package com.gamss.android.feature.game.clicker
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClickerGameStateTest {
@@ -43,28 +45,56 @@ class ClickerGameStateTest {
     fun `게임 중 탭마다 점수가 오른다`() {
         val state = ClickerGameState.playing().tap().tap()
 
+        assertEquals(2, state.taps)
         assertEquals(2, state.score)
     }
 
     @Test
     fun `게이지는 시간이 흘러도 빠지지 않는다`() {
-        val state = ClickerGameState.playing(score = 100).advance(5_000L)
+        val state = ClickerGameState.playing(taps = 100).advance(5_000L)
 
-        assertEquals(100f / FULL_GAUGE_SCORE, state.gauge, DELTA)
+        assertEquals(100f / FULL_GAUGE_TAPS, state.gauge, DELTA)
     }
 
     @Test
     fun `시안의 232점은 게이지 절반이다`() {
-        assertEquals(0.5f, ClickerGameState(score = 232).gauge, DELTA)
+        assertEquals(0.5f, ClickerGameState(taps = 232).gauge, DELTA)
     }
 
     @Test
-    fun `게이지가 가득 차도 점수는 계속 오른다`() {
-        val state = ClickerGameState.playing(score = FULL_GAUGE_SCORE).tap()
+    fun `게이지를 채우는 탭에 끝나고 남은 시간 보너스를 더한다`() {
+        val state = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1, playedMs = 17_700L).tap()
 
-        assertEquals(ClickerGamePhase.Playing, state.phase)
-        assertEquals(FULL_GAUGE_SCORE + 1, state.score)
+        assertEquals(ClickerGamePhase.Finished, state.phase)
+        assertTrue(state.isCleared)
         assertEquals(1f, state.gauge, DELTA)
+        // 12.3초 남김: 464 + 100 + 1230
+        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS + 1_230, state.score)
+    }
+
+    @Test
+    fun `보너스의 남은 시간은 화면과 같이 0점1초 단위로 올림한다`() {
+        // 12.299초 남김은 화면에 12.3초로 보이므로 +1230
+        val state = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1, playedMs = 17_701L).tap()
+
+        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS + 1_230, state.score)
+    }
+
+    @Test
+    fun `채운 뒤에는 시간이 흘러도 보너스가 줄지 않는다`() {
+        val cleared = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1, playedMs = 17_700L).tap()
+
+        assertSame(cleared, cleared.advance(5_000L))
+        assertSame(cleared, cleared.tap())
+    }
+
+    @Test
+    fun `30초 안에 못 채우면 보너스 없이 누른 횟수가 점수다`() {
+        val state = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1).advance(GAME_DURATION_MS)
+
+        assertEquals(ClickerGamePhase.Finished, state.phase)
+        assertFalse(state.isCleared)
+        assertEquals(FULL_GAUGE_TAPS - 1, state.score)
     }
 
     @Test
@@ -72,13 +102,13 @@ class ClickerGameStateTest {
         val state = ClickerGameState.playing().tap().advance(GAME_DURATION_MS + 500L)
 
         assertEquals(ClickerGamePhase.Finished, state.phase)
-        assertEquals(ClickerGameState.finished(score = 1), state)
+        assertEquals(ClickerGameState.finished(taps = 1), state)
         assertEquals(0L, state.remainingTenths)
     }
 
     @Test
     fun `끝난 뒤에는 탭도 시간도 반영하지 않는다`() {
-        val finished = ClickerGameState.finished(score = 10)
+        val finished = ClickerGameState.finished(taps = 10)
 
         assertSame(finished, finished.tap())
         assertSame(finished, finished.advance(100L))

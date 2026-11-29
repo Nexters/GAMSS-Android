@@ -289,20 +289,31 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
   const TOTAL_MS = COUNTDOWN_MS + DURATION_MS;
   const TOP_SCORE_COUNT = 10;
   const TOP_SCORES_KEY = "gamss-clicker-top-scores";
-  // 앱은 시안대로 464번에 가득 차지만, 마우스로는 그만큼 누르기 어려워 웹은 200번에 채운다.
-  const FULL_GAUGE_SCORE = 200;
+  // 앱은 시안대로 464번에 가득 차지만, 마우스로는 그만큼 누르기 어려워 웹은 190번에 채운다.
+  const FULL_GAUGE_TAPS = 190;
+  const CLEAR_BONUS = 100;
+  // 남은 시간 1초당 100점이다.
+  const BONUS_PER_TENTH = 10;
   const MAX_FRAME_DELTA_MS = 100;
 
-  const initial = () => ({ score: 0, elapsedMs: 0 });
+  const initial = () => ({ taps: 0, elapsedMs: 0 });
+  const isCleared = (s) => s.taps >= FULL_GAUGE_TAPS;
   const phaseOf = (s) =>
-    s.elapsedMs < COUNTDOWN_MS ? "countdown" : s.elapsedMs < TOTAL_MS ? "playing" : "finished";
+    isCleared(s) ? "finished"
+      : s.elapsedMs < COUNTDOWN_MS ? "countdown"
+      : s.elapsedMs < TOTAL_MS ? "playing"
+      : "finished";
+  const remainingTenths = (s) => Math.ceil((TOTAL_MS - Math.max(s.elapsedMs, COUNTDOWN_MS)) / 100);
+  // 끝나면 시간이 더 흐르지 않으므로 남은 시간은 채운 순간의 값이다.
+  const scoreOf = (s) =>
+    isCleared(s) ? s.taps + CLEAR_BONUS + remainingTenths(s) * BONUS_PER_TENTH : s.taps;
   const countdownSecond = (s) =>
     phaseOf(s) === "countdown" ? Math.ceil((COUNTDOWN_MS - s.elapsedMs) / 1000) : null;
-  const gaugeOf = (s) => Math.min(s.score / FULL_GAUGE_SCORE, 1);
+  const gaugeOf = (s) => Math.min(s.taps / FULL_GAUGE_TAPS, 1);
 
   function tap(s) {
     if (phaseOf(s) !== "playing") return s;
-    return { ...s, score: s.score + 1 };
+    return { ...s, taps: s.taps + 1 };
   }
 
   function advance(s, deltaMs) {
@@ -363,8 +374,6 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
     } catch (_) {}
   }
 
-  const remainingTenths = (s) => Math.ceil((TOTAL_MS - Math.max(s.elapsedMs, COUNTDOWN_MS)) / 100);
-
   const el = {
     time: document.getElementById("time"),
     score: document.getElementById("score"),
@@ -385,7 +394,7 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
   };
 
   const saved = window.claude?.hot?.data?.state;
-  let state = saved && "elapsedMs" in saved && !("phase" in saved) ? saved : initial();
+  let state = saved && "taps" in saved && "elapsedMs" in saved ? saved : initial();
   let lastFrame = null;
   let lastStatus = "";
 
@@ -395,7 +404,9 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
     const phase = phaseOf(s);
     if (phase === "countdown") return `${countdownSecond(s)}초 뒤 시작합니다`;
     if (phase === "playing") return `${DURATION_MS / 1000}초 동안 최대한 많이 누르세요`;
-    return `${s.score}번 눌렀습니다`;
+    return isCleared(s)
+      ? `게이지를 다 채웠습니다. ${scoreOf(s)}점입니다`
+      : `${s.taps}번 눌러 ${scoreOf(s)}점입니다`;
   }
 
   const pad2 = (n) => String(n).padStart(2, "0");
@@ -436,10 +447,11 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
     const t = remainingTenths(state);
     const time = `${Math.floor(t / 10)}.${t % 10}초`;
     if (el.time.textContent !== time) el.time.textContent = time;
-    const score = String(state.score).padStart(5, "0");
+    const total = scoreOf(state);
+    const score = String(total).padStart(5, "0");
     if (el.score.textContent !== score) {
       el.score.textContent = score;
-      el.scorebox.setAttribute("aria-label", `${state.score}점`);
+      el.scorebox.setAttribute("aria-label", `${total}점`);
     }
     const gauge = gaugeOf(state);
     el.character.style.setProperty("--empty", `${(1 - gauge) * 100}%`);
@@ -459,13 +471,15 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
     }
   }
 
+  // 끝나는 순간에만 기록해, 끝난 상태로 복원된 페이지는 다시 기록하지 않는다.
+  function update(next) {
+    const finishing = phaseOf(state) !== "finished" && phaseOf(next) === "finished";
+    state = next;
+    if (finishing) openScoreDialog(recordScore(scoreOf(state)));
+  }
+
   function frame(now) {
-    if (lastFrame !== null) {
-      const wasFinished = phaseOf(state) === "finished";
-      state = advance(state, Math.min(now - lastFrame, MAX_FRAME_DELTA_MS));
-      // 이 프레임에서 끝난 경우에만 기록해, 끝난 상태로 복원된 페이지는 다시 기록하지 않는다.
-      if (!wasFinished && phaseOf(state) === "finished") openScoreDialog(recordScore(state.score));
-    }
+    if (lastFrame !== null) update(advance(state, Math.min(now - lastFrame, MAX_FRAME_DELTA_MS)));
     lastFrame = now;
     render();
     requestAnimationFrame(frame);
@@ -478,7 +492,7 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
       // 진동을 지원하는 브라우저에서만 짧게 울린다.
       try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
     }
-    state = next;
+    update(next);
     render();
   }
 
