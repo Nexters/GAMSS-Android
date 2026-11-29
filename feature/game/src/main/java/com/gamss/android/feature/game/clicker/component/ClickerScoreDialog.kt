@@ -1,6 +1,5 @@
 package com.gamss.android.feature.game.clicker.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -20,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gamss.android.core.designsystem.button.GamssButton
 import com.gamss.android.core.designsystem.button.GamssButtonVariant
+import com.gamss.android.core.designsystem.component.GamssDashedDivider
 import com.gamss.android.core.designsystem.theme.GamssTheme
 import com.gamss.android.domain.game.CLICKER_TOP_SCORE_COUNT
 import com.gamss.android.domain.game.ClickerScoreRecord
@@ -145,21 +142,13 @@ private fun ScoreCell(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DashedDivider(modifier: Modifier = Modifier) {
-    val color = GamssTheme.colors.gray300
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(1.dp),
-    ) {
-        val dash = DashLength.toPx()
-        drawLine(
-            color = color,
-            start = Offset(0f, size.height / 2),
-            end = Offset(size.width, size.height / 2),
-            strokeWidth = size.height,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
-        )
-    }
+    GamssDashedDivider(
+        color = GamssTheme.colors.gray300,
+        thickness = 1.dp,
+        dashLength = DashLength,
+        gapLength = DashLength,
+        modifier = modifier,
+    )
 }
 
 private const val DATE_PATTERN = "yyyy.MM.dd"

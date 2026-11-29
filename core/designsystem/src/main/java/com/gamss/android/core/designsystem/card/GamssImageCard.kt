@@ -1,7 +1,6 @@
 package com.gamss.android.core.designsystem.card
 
 import android.content.res.Configuration
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,9 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
@@ -45,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamss.android.core.designsystem.R
+import com.gamss.android.core.designsystem.component.GamssDashedDivider
 import com.gamss.android.core.designsystem.component.GamssIcons
 import com.gamss.android.core.designsystem.component.chat.ChatSender
 import com.gamss.android.core.designsystem.component.chat.GamssChatBubbleDefaults
@@ -382,23 +380,13 @@ fun ColumnScope.GamssEmotionCardContent(
  */
 @Composable
 fun GamssCardDashedDivider(modifier: Modifier = Modifier) {
-    val color = GamssTheme.colors.gray950
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(CardDividerThickness),
-    ) {
-        val y = size.height / 2f
-        drawLine(
-            color = color,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = size.height,
-            pathEffect = PathEffect.dashPathEffect(
-                floatArrayOf(CardDividerDashLength.toPx(), CardDividerDashGap.toPx()),
-            ),
-        )
-    }
+    GamssDashedDivider(
+        color = GamssTheme.colors.gray950,
+        thickness = CardDividerThickness,
+        dashLength = CardDividerDashLength,
+        gapLength = CardDividerDashGap,
+        modifier = modifier,
+    )
 }
 
 /**
