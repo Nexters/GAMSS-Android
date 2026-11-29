@@ -23,6 +23,7 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
         private set
 
     val isFinished by derivedStateOf { state.phase == ClickerGamePhase.Finished }
+    val isCleared by derivedStateOf { state.isCleared }
     val countdownSecond by derivedStateOf { state.countdownSecond }
     val score by derivedStateOf { state.score }
     val remainingTenths by derivedStateOf { state.remainingTenths }

@@ -34,8 +34,9 @@ internal data class ClickerGameState(
         }
 
     // 끝나면 시간이 더 흐르지 않으므로 남은 시간은 채운 순간의 값이다.
-    val score: Int
-        get() = if (isCleared) taps + CLEAR_BONUS + remainingTenths.toInt() * BONUS_PER_TENTH else taps
+    val timeBonus: Int get() = if (isCleared) remainingTenths.toInt() * BONUS_PER_TENTH else 0
+
+    val score: Int get() = if (isCleared) taps + CLEAR_BONUS + timeBonus else taps
 
     val gauge: Float get() = (taps.toFloat() / FULL_GAUGE_TAPS).coerceAtMost(1f)
 

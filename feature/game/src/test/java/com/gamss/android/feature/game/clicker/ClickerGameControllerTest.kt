@@ -70,6 +70,17 @@ class ClickerGameControllerTest {
     }
 
     @Test
+    fun `게이지를 채우면 클리어가 되고 다시하기하면 풀린다`() {
+        val game = ClickerGameController(ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1))
+
+        assertFalse(game.isCleared)
+        game.tap {}
+        assertTrue(game.isCleared)
+        game.replay()
+        assertFalse(game.isCleared)
+    }
+
+    @Test
     fun `게이지를 채운 상태로 복원되면 점수를 다시 알리지 않는다`() {
         val cleared = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1, playedMs = 17_700L).tap()
         val game = ClickerGameController(cleared)
