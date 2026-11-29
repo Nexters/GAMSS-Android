@@ -4,8 +4,8 @@ internal const val COUNTDOWN_MS = 3_000L
 internal const val GAME_DURATION_MS = 30_000L
 private const val TOTAL_DURATION_MS = COUNTDOWN_MS + GAME_DURATION_MS
 
-// 시안 진행 중 화면이 232번일 때 게이지가 절반이라 464번에 가득 찬다.
-internal const val FULL_GAUGE_TAPS = 464
+// 30초 안에 채우려면 초당 10번꼴로 눌러야 한다.
+internal const val FULL_GAUGE_TAPS = 300
 internal const val CLEAR_BONUS = 100
 
 // 남은 시간 1초당 100점이다.

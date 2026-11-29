@@ -230,7 +230,7 @@ private fun ClickerGameCountdownPreview() {
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun ClickerGamePlayingPreview() {
-    ClickerGamePreview(ClickerGameState.playing(taps = 232, playedMs = 12_300L))
+    ClickerGamePreview(ClickerGameState.playing(taps = 150, playedMs = 12_300L))
 }
 
 @Preview(name = "Finished", showBackground = true, widthDp = 402, heightDp = 874)

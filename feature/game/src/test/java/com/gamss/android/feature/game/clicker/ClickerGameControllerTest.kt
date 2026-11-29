@@ -112,7 +112,7 @@ class ClickerGameControllerTest {
     fun `접근성 게이지 값은 1퍼센트 단위로 반올림한다`() {
         val game = ClickerGameController(ClickerGameState.playing(taps = 160))
 
-        // 160 / 464 = 0.3448...
-        assertEquals(0.34f, game.gaugeProgress, 0.0001f)
+        // 160 / 300 = 0.5333...
+        assertEquals(0.53f, game.gaugeProgress, 0.0001f)
     }
 }

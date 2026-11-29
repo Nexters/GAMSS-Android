@@ -57,8 +57,8 @@ class ClickerGameStateTest {
     }
 
     @Test
-    fun `시안의 232점은 게이지 절반이다`() {
-        assertEquals(0.5f, ClickerGameState(taps = 232).gauge, DELTA)
+    fun `가득 차는 횟수의 절반이면 게이지도 절반이다`() {
+        assertEquals(0.5f, ClickerGameState(taps = FULL_GAUGE_TAPS / 2).gauge, DELTA)
     }
 
     @Test
@@ -68,7 +68,7 @@ class ClickerGameStateTest {
         assertEquals(ClickerGamePhase.Finished, state.phase)
         assertTrue(state.isCleared)
         assertEquals(1f, state.gauge, DELTA)
-        // 12.3초 남김: 464 + 100 + 1230
+        // 12.3초 남김: 누른 횟수 + 100 + 1230
         assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS + 1_230, state.score)
     }
 
