@@ -33,7 +33,6 @@ import androidx.lifecycle.lifecycleScope
 import com.gamss.android.app.R
 import com.gamss.android.core.billing.BillingProduct
 import com.gamss.android.core.billing.BillingRepository
-import com.gamss.android.core.billing.paymentMessage
 import com.gamss.android.core.designsystem.component.GamssPaperBackground
 import com.gamss.android.core.designsystem.component.GamssText
 import com.gamss.android.core.designsystem.component.GamssTopBar
@@ -165,7 +164,7 @@ private fun BillingDebugScreen(
 private fun BillingDebugStatus(payment: PaymentState) {
     payment.paidBalance?.let { GamssText("지급 응답 시점의 유료 토큰 잔액: ${it.formatted()} 토큰") }
     payment.message?.let { GamssText(it) }
-    payment.billingError?.let { GamssText(it.paymentMessage()) }
+    payment.billingErrorMessage?.let { GamssText(it) }
 }
 
 @Composable

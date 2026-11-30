@@ -1,9 +1,11 @@
-package com.gamss.android.domain.payment
+package com.gamss.android.core.billing
+
+import com.gamss.android.domain.payment.PaymentState
 
 /**
- * Play 구매 콜백·미처리 구매 복구 조회 결과를 표현한다. [PendingPurchaseVerifier] 구현이 이 값을 보고
- * 검증·안내를 판단하므로 domain에 둔다 — 실제로 Play SDK 응답을 이 타입으로 바꾸는 작업은
- * core:billing(Play 어댑터)이 담당한다.
+ * Play 구매 콜백·미처리 구매 복구 조회 결과를 표현한다. Play 어댑터 내부 이벤트라 core:billing에 두고,
+ * [PendingPurchaseVerifierImpl]이 이 값을 보고 검증·안내를 판단한다. domain([PaymentState])에는
+ * 진단 문구 문자열만 내보낸다.
  */
 sealed interface BillingPurchaseOutcome {
     data class Purchased(val purchaseToken: String, val productIds: List<String>) : BillingPurchaseOutcome

@@ -3,8 +3,6 @@ package com.gamss.android.core.billing
 import com.gamss.android.core.common.AppResult
 import com.gamss.android.domain.auth.AuthRepository
 import com.gamss.android.domain.auth.SessionState
-import com.gamss.android.domain.payment.BillingErrorSource
-import com.gamss.android.domain.payment.BillingPurchaseOutcome
 import com.gamss.android.domain.payment.PaymentEvent
 import com.gamss.android.domain.payment.PaymentFailureReason
 import com.gamss.android.domain.payment.PaymentNotice
@@ -80,7 +78,7 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
         if (recoveryInProgress) return
         // 실패한 구매도 다음 복귀에는 다시 조회한다. 같은 복귀 내 중복 콜백은 재전송하지 않는다.
         attemptedPurchases.clear()
-        mutableState.value = state.value.copy(billingError = null)
+        mutableState.value = state.value.copy(billingErrorMessage = null)
         if (billing.connectionState.value == BillingConnectionState.CONNECTED) {
             recoveryInProgress = true
             scope.launch {
@@ -105,11 +103,11 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
             }
             is BillingPurchaseOutcome.Pending -> showMessage("결제 대기 중입니다. 결제가 완료되면 다시 확인합니다.")
             BillingPurchaseOutcome.UserCanceled -> {
-                mutableState.value = state.value.copy(message = null, billingError = null)
+                mutableState.value = state.value.copy(message = null, billingErrorMessage = null)
             }
             BillingPurchaseOutcome.AlreadyOwned -> showMessage("미처리 구매를 확인하고 있습니다.")
             is BillingPurchaseOutcome.Error -> {
-                val updated = state.value.copy(message = null, billingError = outcome)
+                val updated = state.value.copy(message = null, billingErrorMessage = outcome.diagnosticMessage())
                 // 사용자가 진행한 결제의 실패만 안내한다. 백그라운드 복구 조회 실패는 다음 복구 때 다시 조회한다.
                 mutableState.value = if (outcome.source == BillingErrorSource.PURCHASE_UPDATE) {
                     updated.withNotice(PaymentEvent.PurchaseFailed)
@@ -124,7 +122,7 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
         mutableState.value = state.value.copy(
             isVerifying = true,
             message = "구매를 검증하고 있습니다.",
-            billingError = null,
+            billingErrorMessage = null,
         )
         when (val result = paymentRepository.verifyGooglePurchase(productId, purchaseToken)) {
             is AppResult.Success -> {
@@ -167,7 +165,7 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
     }
 
     private fun showMessage(message: String) {
-        mutableState.value = state.value.copy(message = message, billingError = null)
+        mutableState.value = state.value.copy(message = message, billingErrorMessage = null)
     }
 
     private fun PaymentState.withNoticeOnce(purchaseToken: String, event: PaymentEvent) =

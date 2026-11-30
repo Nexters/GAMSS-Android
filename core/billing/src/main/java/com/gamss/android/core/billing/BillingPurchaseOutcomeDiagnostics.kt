@@ -1,10 +1,9 @@
 package com.gamss.android.core.billing
 
-import com.gamss.android.domain.payment.BillingErrorSource
-import com.gamss.android.domain.payment.BillingPurchaseOutcome
+import com.gamss.android.domain.payment.PaymentState
 
-/** Play SDK 응답코드 등이 담긴 진단용 문구. 디버그 화면에서만 쓴다. */
-fun BillingPurchaseOutcome.Error.paymentMessage(): String {
+/** Play SDK 응답코드 등이 담긴 진단용 문구. [PaymentState.billingErrorMessage]로 내보내 디버그 화면에서만 쓴다. */
+internal fun BillingPurchaseOutcome.Error.diagnosticMessage(): String {
     val operation = when (source) {
         BillingErrorSource.PURCHASE_UPDATE -> "Google Play 결제 실패"
         BillingErrorSource.RESTORE_QUERY -> "Google Play 미처리 구매 조회 실패"

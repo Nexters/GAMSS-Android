@@ -4,8 +4,6 @@ import com.gamss.android.core.common.AppResult
 import com.gamss.android.core.common.network.ApiException
 import com.gamss.android.domain.auth.AuthRepository
 import com.gamss.android.domain.auth.SessionState
-import com.gamss.android.domain.payment.BillingErrorSource
-import com.gamss.android.domain.payment.BillingPurchaseOutcome
 import com.gamss.android.domain.payment.PaymentEvent
 import com.gamss.android.domain.payment.PaymentFailureReason
 import com.gamss.android.domain.payment.PaymentGrant
@@ -14,7 +12,6 @@ import com.gamss.android.domain.payment.PaymentRepository
 import com.gamss.android.domain.payment.PaymentStatus
 import com.gamss.android.domain.payment.PendingPurchaseVerifier
 import com.gamss.android.domain.payment.paymentFailureReason
-import com.gamss.android.domain.payment.paymentMessage
 import com.gamss.android.domain.repository.TokenUsageRefreshNotifier
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -199,18 +196,23 @@ class PendingPurchaseVerifierTest {
         runCurrent()
         outcomes.send(BillingPurchaseOutcome.Error(5, "previous checkout error"))
         runCurrent()
-        assertEquals("previous checkout error", verifier.state.value.billingError?.message)
+        assertEquals(
+            "Google Play 결제 실패 (코드: 5)\nprevious checkout error",
+            verifier.state.value.billingErrorMessage,
+        )
 
         verifier.requestRecovery()
         runCurrent()
-        assertNull(verifier.state.value.billingError)
+        assertNull(verifier.state.value.billingErrorMessage)
         coVerify(exactly = 2) { billing.queryUnfinishedPurchases() }
 
         val recoveryError = BillingPurchaseOutcome.Error(5, "restore error", BillingErrorSource.RESTORE_QUERY)
         outcomes.send(recoveryError)
         runCurrent()
-        assertEquals(recoveryError, verifier.state.value.billingError)
-        assertEquals("Google Play 미처리 구매 조회 실패 (코드: 5)\nrestore error", recoveryError.paymentMessage())
+        assertEquals(
+            "Google Play 미처리 구매 조회 실패 (코드: 5)\nrestore error",
+            verifier.state.value.billingErrorMessage,
+        )
         assertNull(verifier.state.value.paidBalance)
         coVerify(exactly = 0) { paymentRepository.verifyGooglePurchase(any(), any()) }
     }
