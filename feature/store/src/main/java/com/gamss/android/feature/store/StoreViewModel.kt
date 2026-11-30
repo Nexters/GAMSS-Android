@@ -63,7 +63,11 @@ constructor(
             StoreConnectionState.CONNECTING -> if (state.loadFailure == StoreLoadFailure.BILLING_UNAVAILABLE) {
                 reduce { state.copy(loadFailure = null) }
             }
-            StoreConnectionState.DISCONNECTED -> Unit
+            // SDK 자동 재연결은 결제창 실행·상품 조회 같은 API 호출 시점에만 동작하는데, 끊긴 동안에는 카드가
+            // 비활성이라 그 호출이 일어나지 않는다. 직접 다시 연결해 CONNECTED가 되면 상품을 새로 불러온다.
+            StoreConnectionState.DISCONNECTED -> if (state.tokenProducts.isNotEmpty()) {
+                connectBilling()
+            }
         }
     }
 

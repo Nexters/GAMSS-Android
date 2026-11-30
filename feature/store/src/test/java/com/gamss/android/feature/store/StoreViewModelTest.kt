@@ -248,6 +248,32 @@ class StoreViewModelTest {
     }
 
     @Test
+    fun `상품을 불러온 뒤 Play 서비스가 끊기면 다시 연결하고 연결되면 상품을 새로 불러온다`() = runTest {
+        coEvery { getPaymentProducts() } returns AppResult.Success(
+            listOf(TokenProduct(productId = "token_300k", tokenAmount = 300_000)),
+        )
+        coEvery { getBillingProducts(any()) } returns StoreProductQueryResult(isSuccess = true, products = emptyList())
+        val connectionState = MutableStateFlow(StoreConnectionState.DISCONNECTED)
+
+        viewModel(connectionState).test(this) {
+            connectionState.value = StoreConnectionState.CONNECTED
+            expectState { copy(isLoading = true) }
+            assertEquals(1, awaitState().tokenProducts.size)
+            // 첫 화면 진입 시의 DISCONNECTED는 상품이 없으므로 여기서 다시 연결하지 않는다.
+            verify(exactly = 0) { connectBilling() }
+
+            connectionState.value = StoreConnectionState.DISCONNECTED
+            runCurrent()
+            verify(exactly = 1) { connectBilling() }
+
+            connectionState.value = StoreConnectionState.CONNECTED
+            expectState { copy(isLoading = true) }
+            awaitState()
+        }
+        coVerify(exactly = 2) { getPaymentProducts() }
+    }
+
+    @Test
     fun `판매 중인 상품이 없으면 Play 조회를 하지 않고 안내만 표시한다`() = runTest {
         coEvery { getPaymentProducts() } returns AppResult.Success(emptyList())
         val connectionState = MutableStateFlow(StoreConnectionState.DISCONNECTED)
