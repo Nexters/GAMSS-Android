@@ -351,7 +351,9 @@ class StoreViewModelTest {
             containerHost.purchase("token_300k")
             expectState { copy(isPreparing = true, error = null) }
             expectSideEffect(StoreSideEffect.LaunchBillingFlow(product, "account-token"))
-            containerHost.onBillingFlowResult(BillingOperationResult(isSuccess = false, responseCode = 6))
+            containerHost.onBillingFlowResult(
+                BillingOperationResult(responseCode = 6, status = BillingResultStatus.ERROR),
+            )
             expectState { copy(isPreparing = false, error = "결제창을 열 수 없습니다. (코드: 6)") }
             expectSideEffect(StoreSideEffect.ShowToast(R.string.store_billing_launch_fail_toast))
         }
@@ -370,7 +372,9 @@ class StoreViewModelTest {
             containerHost.purchase("token_300k")
             expectState { copy(isPreparing = true, error = null) }
             expectSideEffect(StoreSideEffect.LaunchBillingFlow(product, "account-token"))
-            containerHost.onBillingFlowResult(BillingOperationResult(isSuccess = true, responseCode = 0))
+            containerHost.onBillingFlowResult(
+                BillingOperationResult(responseCode = 0, status = BillingResultStatus.OK),
+            )
             expectState { copy(isPreparing = false, error = null) }
             expectNoItems()
         }
@@ -381,7 +385,6 @@ class StoreViewModelTest {
         viewModel().test(this) {
             containerHost.onBillingFlowResult(
                 BillingOperationResult(
-                    isSuccess = false,
                     responseCode = 1,
                     status = BillingResultStatus.USER_CANCELED,
                 ),
@@ -396,7 +399,6 @@ class StoreViewModelTest {
         viewModel().test(this) {
             containerHost.onBillingFlowResult(
                 BillingOperationResult(
-                    isSuccess = false,
                     responseCode = 7,
                     status = BillingResultStatus.ITEM_ALREADY_OWNED,
                 ),

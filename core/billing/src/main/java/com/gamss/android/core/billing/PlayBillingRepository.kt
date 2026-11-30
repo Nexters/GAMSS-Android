@@ -97,7 +97,6 @@ internal class PlayBillingRepository @Inject constructor(
     }
 
     private fun BillingResult.toOperationResult() = BillingOperationResult(
-        isSuccess = responseCode == BillingResponseCode.OK,
         responseCode = responseCode,
         status = responseCode.toBillingResultStatus(),
     )
