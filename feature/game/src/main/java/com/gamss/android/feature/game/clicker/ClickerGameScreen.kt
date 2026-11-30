@@ -115,8 +115,9 @@ private fun ClickerGameContent(
             game = game,
             displayedScore = { displayedScore },
             noteMotion = { noteMotionProgress(celebrationMs()) },
-            clearBonus = { if (clearBonusShown) CLEAR_BONUS else null },
-            timeBonus = { if (timeBonusShown) game.state.timeBonus else null },
+            // 팝업 뒤로 비쳐 보이지 않도록 팝업이 뜨면 보너스 문구를 숨긴다.
+            clearBonus = { if (clearBonusShown && !showScoreDialog) CLEAR_BONUS else null },
+            timeBonus = { if (timeBonusShown && !showScoreDialog) game.state.timeBonus else null },
             onBackClick = onBackClick,
             onKeyPress = onKeyPress,
             modifier = if (showScoreDialog) Modifier.clearAndSetSemantics {} else Modifier,
@@ -250,7 +251,7 @@ private fun BonusLabels(
 private fun BonusLabel(text: String) {
     Text(
         text = text,
-        style = GamssTheme.typography.subtitle2,
+        style = GamssTheme.typography.subtitle4,
         color = GamssTheme.colors.gray900,
     )
 }
