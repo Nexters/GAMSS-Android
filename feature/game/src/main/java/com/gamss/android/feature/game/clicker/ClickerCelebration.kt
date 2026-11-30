@@ -1,12 +1,12 @@
 package com.gamss.android.feature.game.clicker
 
 // 게이지를 채우면 메모지 모션, 완료 보너스, 남은 시간 보너스 순서로 보여 준 뒤 점수 팝업을 띄운다.
-internal const val CELEBRATION_MS = 2_000
+internal const val CELEBRATION_MS = 4_000
 private const val NOTE_MOTION_MS = 800
 private const val CLEAR_BONUS_START_MS = 800
-private const val CLEAR_BONUS_END_MS = 1_100
-private const val TIME_BONUS_START_MS = 1_200
-private const val TIME_BONUS_END_MS = 1_800
+private const val CLEAR_BONUS_END_MS = 1_400
+private const val TIME_BONUS_START_MS = 2_000
+private const val TIME_BONUS_END_MS = 3_200
 
 internal fun noteMotionProgress(celebrationMs: Int): Float =
     (celebrationMs.toFloat() / NOTE_MOTION_MS).coerceIn(0f, 1f)

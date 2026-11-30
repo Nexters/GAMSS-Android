@@ -14,10 +14,10 @@ class ClickerCelebrationTest {
     fun `점수판은 누른 횟수에서 시작해 완료 보너스 다음 시간 보너스를 더한다`() {
         assertEquals(FULL_GAUGE_TAPS, cleared.displayedScore(0))
         assertEquals(FULL_GAUGE_TAPS, cleared.displayedScore(800))
-        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS / 2, cleared.displayedScore(950))
-        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS, cleared.displayedScore(1_200))
-        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS + 615, cleared.displayedScore(1_500))
-        assertEquals(cleared.score, cleared.displayedScore(1_800))
+        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS / 2, cleared.displayedScore(1_100))
+        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS, cleared.displayedScore(2_000))
+        assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS + 615, cleared.displayedScore(2_600))
+        assertEquals(cleared.score, cleared.displayedScore(3_200))
         assertEquals(cleared.score, cleared.displayedScore(CELEBRATION_MS))
     }
 
@@ -32,8 +32,8 @@ class ClickerCelebrationTest {
     fun `보너스 문구는 순서대로 나타난다`() {
         assertFalse(isClearBonusShown(799))
         assertTrue(isClearBonusShown(800))
-        assertFalse(isTimeBonusShown(1_199))
-        assertTrue(isTimeBonusShown(1_200))
+        assertFalse(isTimeBonusShown(1_999))
+        assertTrue(isTimeBonusShown(2_000))
     }
 
     @Test
