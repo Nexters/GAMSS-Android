@@ -339,7 +339,7 @@ class StoreViewModelTest {
     }
 
     @Test
-    fun `결제창 실행 요청을 전달하고 실패 결과를 표시한다`() = runTest {
+    fun `결제창 실행이 실패하면 상태만 정리하고 안내는 구매 콜백에 맡긴다`() = runTest {
         val product = billingProduct("token_300k")
         coEvery { getPaymentAccountToken() } returns AppResult.Success("account-token")
         coEvery { getBillingProducts(listOf("token_300k")) } returns StoreProductQueryResult(
@@ -353,6 +353,15 @@ class StoreViewModelTest {
             expectSideEffect(StoreSideEffect.LaunchBillingFlow(product, "account-token"))
             containerHost.onBillingFlowResult(BillingOperationResult(isSuccess = false, responseCode = 6))
             expectState { copy(isPreparing = false, error = "결제창을 열 수 없습니다. (코드: 6)") }
+            expectNoItems()
+        }
+    }
+
+    @Test
+    fun `결제창 실행 자체가 불가능하면 직접 실패를 안내한다`() = runTest {
+        viewModel().test(this) {
+            containerHost.onBillingFlowResult(null)
+            expectState { copy(isPreparing = false, error = "결제창을 열 수 없습니다.") }
             expectSideEffect(StoreSideEffect.ShowToast(R.string.store_billing_launch_fail_toast))
         }
     }

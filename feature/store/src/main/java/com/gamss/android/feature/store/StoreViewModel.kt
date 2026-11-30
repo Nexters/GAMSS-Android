@@ -184,9 +184,13 @@ constructor(
                 // 미소비 구매가 하나뿐이라고 단정하지 않고 복구 조회로 전부 다시 찾는다.
                 paymentVerifier.requestRecovery()
             }
-            BillingResultStatus.ERROR, null -> {
-                val code = result?.let { " (코드: ${it.responseCode})" }.orEmpty()
-                reduce { state.copy(isPreparing = false, error = "결제창을 열 수 없습니다.$code") }
+            // 실행 실패 시 Play Billing이 같은 결과를 onPurchasesUpdated로도 보내므로,
+            // 실패 안내는 구매 콜백(PurchaseFailed)에 맡기고 여기서는 상태만 정리한다.
+            BillingResultStatus.ERROR ->
+                reduce { state.copy(isPreparing = false, error = "결제창을 열 수 없습니다. (코드: ${result.responseCode})") }
+            // launchBillingFlow 자체가 호출되지 않아(화면 종료 등) 구매 콜백이 오지 않으므로 직접 안내한다.
+            null -> {
+                reduce { state.copy(isPreparing = false, error = "결제창을 열 수 없습니다.") }
                 postSideEffect(StoreSideEffect.ShowToast(R.string.store_billing_launch_fail_toast))
             }
         }
