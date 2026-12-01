@@ -34,6 +34,7 @@ private const val TENTHS_PER_SECOND = 10
 internal fun ClickerScoreBoard(
     remainingTenths: () -> Long,
     score: () -> Int,
+    finalScore: () -> Int,
     onReplayClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,7 +44,7 @@ internal fun ClickerScoreBoard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RemainingTime(remainingTenths = remainingTenths)
-        ScoreBox(score = score)
+        ScoreBox(score = score, finalScore = finalScore)
         LabeledIcon(
             iconRes = R.drawable.game_ic_replay,
             label = stringResource(R.string.game_clicker_replay),
@@ -68,10 +69,11 @@ private fun RemainingTime(remainingTenths: () -> Long) {
     )
 }
 
+/** 클리어 연출 중 숫자는 올라가지만 TalkBack 에는 최종 점수만 읽힌다. */
 @Composable
-private fun ScoreBox(score: () -> Int) {
+private fun ScoreBox(score: () -> Int, finalScore: () -> Int) {
     val value = score()
-    val description = stringResource(R.string.game_clicker_score_description, value)
+    val description = stringResource(R.string.game_clicker_score_description, finalScore())
     Row(
         modifier = Modifier
             .clearAndSetSemantics { contentDescription = description }

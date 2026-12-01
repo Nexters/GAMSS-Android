@@ -1,7 +1,7 @@
 package com.gamss.android.feature.game.clicker.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,7 +40,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** 뒤의 게임 화면이 눌리지 않도록 덮개가 입력을 소비한다. */
+/**
+ * 뒤의 게임 화면이 눌리지 않도록 덮개가 입력을 소비한다. 덮개는 TalkBack 이 버튼으로 읽지 않도록 클릭 대신 탭만 받는다.
+ * 큰 글꼴이나 작은 화면에서도 버튼까지 닿도록 카드는 스크롤된다.
+ */
 @Composable
 internal fun ClickerScoreDialog(
     topScores: List<ClickerScoreRecord>,
@@ -49,14 +55,15 @@ internal fun ClickerScoreDialog(
         modifier = modifier
             .fillMaxSize()
             .background(ClickerScrimColor)
-            .clickable(indication = null, interactionSource = null, onClick = {}),
+            .pointerInput(Unit) { detectTapGestures() },
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = CardHorizontalMargin)
+                .padding(horizontal = CardHorizontalMargin, vertical = CardVerticalMargin)
                 .widthIn(max = CardMaxWidth)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .paint(painterResource(R.drawable.game_clicker_score_paper), contentScale = ContentScale.FillBounds)
                 .padding(start = 48.dp, end = 48.dp, top = 40.dp, bottom = 50.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -153,6 +160,7 @@ private fun DashedDivider(modifier: Modifier = Modifier) {
 
 private const val DATE_PATTERN = "yyyy.MM.dd"
 private val CardHorizontalMargin = 18.dp
+private val CardVerticalMargin = 24.dp
 private val CardMaxWidth = 366.dp
 private val RowHeight = 20.dp
 private val RowGap = 8.dp

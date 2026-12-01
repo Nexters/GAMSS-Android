@@ -20,8 +20,9 @@ internal fun rememberClickerVibrator(): ClickerVibrator {
 
 /** 시스템 터치 진동 설정이 꺼져 있어도 게임 입력에는 진동을 준다. 기기의 진동 세기 설정은 따른다. */
 internal class ClickerVibrator(context: Context) {
-    private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.getSystemService(VibratorManager::class.java).defaultVibrator
+    // 진동 서비스가 없는 기기에서도 화면이 열리도록 null 을 허용한다.
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     } else {
         context.getSystemService(Vibrator::class.java)
     }
@@ -32,10 +33,10 @@ internal class ClickerVibrator(context: Context) {
         } else {
             VibrationEffect.createOneShot(TICK_MS, VibrationEffect.DEFAULT_AMPLITUDE)
         }
-        vibrator.vibrate(effect)
+        vibrator?.vibrate(effect)
     }
 
     fun clear() {
-        vibrator.vibrate(VibrationEffect.createOneShot(CLEAR_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+        vibrator?.vibrate(VibrationEffect.createOneShot(CLEAR_MS, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 }

@@ -7,6 +7,7 @@ import com.gamss.android.domain.game.RecordClickerScoreUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.orbitmvi.orbit.test.test
@@ -41,6 +42,33 @@ class ClickerGameViewModelTest {
         }
 
         coVerify(exactly = 1) { recordScore(120) }
+    }
+
+    @Test
+    fun `처음 조회가 늦게 끝나도 기록 뒤 받은 목록을 덮지 않는다`() = runTest {
+        val saved = listOf(ClickerScoreRecord(score = 50, playedAtMillis = 1L))
+        val updated = listOf(ClickerScoreRecord(score = 120, playedAtMillis = 2L)) + saved
+        coEvery { getTopScores() } coAnswers {
+            delay(1_000)
+            AppResult.Success(saved)
+        }
+        coEvery { recordScore(120) } returns AppResult.Success(updated)
+
+        viewModel().test(this) {
+            runOnCreate()
+            containerHost.onGameFinished(score = 120)
+            expectState { copy(topScores = saved) }
+            expectState { copy(topScores = updated) }
+        }
+    }
+
+    @Test
+    fun `한 번도 누르지 않고 끝난 판은 기록하지 않는다`() = runTest {
+        viewModel().test(this) {
+            containerHost.onGameFinished(score = 0).join()
+        }
+
+        coVerify(exactly = 0) { recordScore(any()) }
     }
 
     @Test

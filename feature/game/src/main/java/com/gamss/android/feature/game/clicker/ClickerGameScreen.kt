@@ -157,6 +157,7 @@ private fun ClickerGamePlayArea(
         ClickerScoreBoard(
             remainingTenths = { game.remainingTenths },
             score = displayedScore,
+            finalScore = { game.score },
             onReplayClick = game::replay,
             modifier = Modifier.padding(top = ScoreBoardTopPadding),
         )
