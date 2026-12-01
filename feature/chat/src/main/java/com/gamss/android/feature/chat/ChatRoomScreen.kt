@@ -1,7 +1,13 @@
 package com.gamss.android.feature.chat
 
+import android.Manifest
+import android.app.Activity
 import android.content.res.Configuration
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +75,7 @@ import com.gamss.android.core.designsystem.topnavigation.GamssTopNavigationIconA
 import com.gamss.android.core.designsystem.topnavigation.GamssTopNavigationTitleAlignment
 import com.gamss.android.core.ui.chat.ChatMessageBubble
 import com.gamss.android.core.ui.chat.rememberReplyQuoteLookup
+import com.gamss.android.core.ui.permission.NotificationPermissionDialog
 import com.gamss.android.core.ui.safety.SupportAgencyDialog
 import com.gamss.android.domain.conversation.Message
 import com.gamss.android.domain.conversation.MessageSender
@@ -105,9 +112,11 @@ fun ChatRoomScreen(
     isActive: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: ChatRoomViewModel = hiltViewModel(),
+    notificationPermissionViewModel: NotificationPermissionPromptViewModel = hiltViewModel(),
 ) {
     val state by viewModel.collectAsState()
     val context = LocalContext.current
+    val activity = LocalActivity.current
 
     LaunchedEffect(conversationId) { viewModel.start(conversationId) }
 
@@ -134,26 +143,17 @@ fun ChatRoomScreen(
             // showSnackbar는 스낵바가 사라질 때까지 반환되지 않는다. 여기서 기다리면 그동안 다음 SideEffect(ShowToast 등)가
             // 처리되지 않으므로 별도 코루틴으로 띄운다. 스낵바끼리는 SnackbarHostState가 순서대로 하나씩 보여준다.
             is ChatRoomSideEffect.ShowTokenUsageAlert -> snackbarScope.launch {
-                when (sideEffect.alert) {
-                    TokenUsageAlert.LOW ->
-                        snackbarHostState.showSnackbar(
-                            TokenUsageSnackbarVisuals(message = tokenUsageLowMessage, showIcon = false),
-                        )
-
-                    TokenUsageAlert.EXHAUSTED -> {
-                        val result = snackbarHostState.showSnackbar(
-                            TokenUsageSnackbarVisuals(
-                                message = tokenUsageExhaustedMessage,
-                                actionLabel = tokenUsagePurchaseLabel,
-                                showIcon = true,
-                            ),
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            onNavigateToStore()
-                        }
-                    }
-                }
+                snackbarHostState.showTokenUsageAlert(
+                    alert = sideEffect.alert,
+                    lowMessage = tokenUsageLowMessage,
+                    exhaustedMessage = tokenUsageExhaustedMessage,
+                    purchaseLabel = tokenUsagePurchaseLabel,
+                    onNavigateToStore = onNavigateToStore,
+                )
             }
+
+            ChatRoomSideEffect.NewConversationOpened ->
+                notificationPermissionViewModel.onNewConversationOpened(activity.shouldShowNotificationRationale())
         }
     }
 
@@ -196,6 +196,68 @@ fun ChatRoomScreen(
         onCardSetAside = viewModel::onCardSetAside,
         onCardDiscard = onCardDiscard,
     )
+
+    NotificationPermissionPromptHost(
+        viewModel = notificationPermissionViewModel,
+        activity = activity,
+        isActive = isActive,
+    )
+}
+
+private suspend fun SnackbarHostState.showTokenUsageAlert(
+    alert: TokenUsageAlert,
+    lowMessage: String,
+    exhaustedMessage: String,
+    purchaseLabel: String,
+    onNavigateToStore: () -> Unit,
+) {
+    when (alert) {
+        TokenUsageAlert.LOW ->
+            showSnackbar(TokenUsageSnackbarVisuals(message = lowMessage, showIcon = false))
+
+        TokenUsageAlert.EXHAUSTED -> {
+            val result = showSnackbar(
+                TokenUsageSnackbarVisuals(
+                    message = exhaustedMessage,
+                    actionLabel = purchaseLabel,
+                    showIcon = true,
+                ),
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onNavigateToStore()
+            }
+        }
+    }
+}
+
+private fun Activity?.shouldShowNotificationRationale(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        this?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+
+@Composable
+private fun NotificationPermissionPromptHost(
+    viewModel: NotificationPermissionPromptViewModel,
+    activity: Activity?,
+    isActive: Boolean,
+) {
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted -> viewModel.onResult(granted, activity.shouldShowNotificationRationale()) },
+    )
+    val isAsking by viewModel.collectAsState()
+
+    viewModel.collectSideEffect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    if (isAsking && isActive) {
+        NotificationPermissionDialog(
+            onDismiss = viewModel::onDismiss,
+            onConfirm = viewModel::onConfirm,
+        )
+    }
 }
 
 /** 대화 종료 단계마다 위에 얹히는 창. 카드가 어느 보관함 칸으로 가는지도 여기서 뽑아낸다. */
