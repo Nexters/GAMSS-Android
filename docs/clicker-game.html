@@ -311,7 +311,7 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
   const CLEAR_BONUS = 100;
   // 남은 시간 1초당 100점이다.
   const BONUS_PER_TENTH = 10;
-  // 게이지를 채우면 메모지 모션, 완료 보너스, 남은 시간 보너스 순서로 보여 준 뒤 점수 팝업을 띄운다.
+  // 게이지를 채우면 메모지 모션, 클리어 보너스, 시간 보너스 순서로 보여 준 뒤 점수 팝업을 띄운다.
   const CELEBRATION_MS = 4000;
   const NOTE_MOTION_MS = 800;
   const NOTE_BOUNCE = 0.12;
@@ -508,7 +508,7 @@ button.labeled:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
     if (el.scorebox.getAttribute("aria-label") !== `${total}점`) el.scorebox.setAttribute("aria-label", `${total}점`);
     // 팝업 뒤로 비쳐 보이지 않도록 팝업이 뜨면 보너스 문구를 숨긴다.
     const bonusVisible = isCleared(state) && !isScoreDialogDue(state);
-    showBonus(el.clearBonus, bonusVisible && ms >= CLEAR_BONUS_START_MS, `완료 보너스 +${CLEAR_BONUS}`);
+    showBonus(el.clearBonus, bonusVisible && ms >= CLEAR_BONUS_START_MS, `클리어 보너스 +${CLEAR_BONUS}`);
     showBonus(el.timeBonus, bonusVisible && ms >= TIME_BONUS_START_MS, `시간 보너스 +${timeBonusOf(state)}`);
     const gauge = gaugeOf(state);
     el.character.style.setProperty("--empty", `${(1 - gauge) * 100}%`);

@@ -11,7 +11,7 @@ class ClickerCelebrationTest {
     private val cleared = ClickerGameState.playing(taps = FULL_GAUGE_TAPS - 1, playedMs = 17_700L).tap()
 
     @Test
-    fun `점수판은 누른 횟수에서 시작해 완료 보너스 다음 시간 보너스를 더한다`() {
+    fun `점수판은 누른 횟수에서 시작해 클리어 보너스 다음 시간 보너스를 더한다`() {
         assertEquals(FULL_GAUGE_TAPS, cleared.displayedScore(0))
         assertEquals(FULL_GAUGE_TAPS, cleared.displayedScore(800))
         assertEquals(FULL_GAUGE_TAPS + CLEAR_BONUS / 2, cleared.displayedScore(1_100))

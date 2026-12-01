@@ -1,6 +1,6 @@
 package com.gamss.android.feature.game.clicker
 
-// 게이지를 채우면 메모지 모션, 완료 보너스, 남은 시간 보너스 순서로 보여 준 뒤 점수 팝업을 띄운다.
+// 게이지를 채우면 메모지 모션, 클리어 보너스, 시간 보너스 순서로 보여 준 뒤 점수 팝업을 띄운다.
 internal const val CELEBRATION_MS = 4_000
 private const val NOTE_MOTION_MS = 800
 private const val CLEAR_BONUS_START_MS = 800

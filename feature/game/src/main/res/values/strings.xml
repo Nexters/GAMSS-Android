@@ -14,6 +14,6 @@
     <string name="game_clicker_countdown_description">%1$d초 뒤 시작</string>
     <string name="game_clicker_score_title">내 점수</string>
     <string name="game_clicker_score_exit">종료</string>
-    <string name="game_clicker_clear_bonus">완료 보너스 +%1$d</string>
+    <string name="game_clicker_clear_bonus">클리어 보너스 +%1$d</string>
     <string name="game_clicker_time_bonus">시간 보너스 +%1$d</string>
 </resources>
