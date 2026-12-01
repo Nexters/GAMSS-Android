@@ -1,6 +1,7 @@
 package com.gamss.android.feature.chat
 
 import android.Manifest
+import android.app.Activity
 import android.content.res.Configuration
 import android.os.Build
 import android.widget.Toast
@@ -130,25 +131,6 @@ fun ChatRoomScreen(
 
     val tokenUsageLowMessage = stringResource(R.string.chat_room_token_usage_low_toast)
     val tokenUsageExhaustedMessage = stringResource(R.string.chat_room_token_usage_exhausted_toast)
-
-    fun shouldShowNotificationRationale(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { granted ->
-            notificationPermissionViewModel.onResult(granted, shouldShowNotificationRationale())
-        },
-    )
-    val isAskingNotificationPermission by notificationPermissionViewModel.collectAsState()
-
-    notificationPermissionViewModel.collectSideEffect {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
     val tokenUsagePurchaseLabel = stringResource(R.string.chat_room_token_usage_purchase_button_label)
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
@@ -161,29 +143,17 @@ fun ChatRoomScreen(
             // showSnackbar는 스낵바가 사라질 때까지 반환되지 않는다. 여기서 기다리면 그동안 다음 SideEffect(ShowToast 등)가
             // 처리되지 않으므로 별도 코루틴으로 띄운다. 스낵바끼리는 SnackbarHostState가 순서대로 하나씩 보여준다.
             is ChatRoomSideEffect.ShowTokenUsageAlert -> snackbarScope.launch {
-                when (sideEffect.alert) {
-                    TokenUsageAlert.LOW ->
-                        snackbarHostState.showSnackbar(
-                            TokenUsageSnackbarVisuals(message = tokenUsageLowMessage, showIcon = false),
-                        )
-
-                    TokenUsageAlert.EXHAUSTED -> {
-                        val result = snackbarHostState.showSnackbar(
-                            TokenUsageSnackbarVisuals(
-                                message = tokenUsageExhaustedMessage,
-                                actionLabel = tokenUsagePurchaseLabel,
-                                showIcon = true,
-                            ),
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            onNavigateToStore()
-                        }
-                    }
-                }
+                snackbarHostState.showTokenUsageAlert(
+                    alert = sideEffect.alert,
+                    lowMessage = tokenUsageLowMessage,
+                    exhaustedMessage = tokenUsageExhaustedMessage,
+                    purchaseLabel = tokenUsagePurchaseLabel,
+                    onNavigateToStore = onNavigateToStore,
+                )
             }
 
             ChatRoomSideEffect.NewConversationOpened ->
-                notificationPermissionViewModel.onNewConversationOpened(shouldShowNotificationRationale())
+                notificationPermissionViewModel.onNewConversationOpened(activity.shouldShowNotificationRationale())
         }
     }
 
@@ -227,10 +197,65 @@ fun ChatRoomScreen(
         onCardDiscard = onCardDiscard,
     )
 
-    if (isAskingNotificationPermission && isActive) {
+    NotificationPermissionPromptHost(
+        viewModel = notificationPermissionViewModel,
+        activity = activity,
+        isActive = isActive,
+    )
+}
+
+private suspend fun SnackbarHostState.showTokenUsageAlert(
+    alert: TokenUsageAlert,
+    lowMessage: String,
+    exhaustedMessage: String,
+    purchaseLabel: String,
+    onNavigateToStore: () -> Unit,
+) {
+    when (alert) {
+        TokenUsageAlert.LOW ->
+            showSnackbar(TokenUsageSnackbarVisuals(message = lowMessage, showIcon = false))
+
+        TokenUsageAlert.EXHAUSTED -> {
+            val result = showSnackbar(
+                TokenUsageSnackbarVisuals(
+                    message = exhaustedMessage,
+                    actionLabel = purchaseLabel,
+                    showIcon = true,
+                ),
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onNavigateToStore()
+            }
+        }
+    }
+}
+
+private fun Activity?.shouldShowNotificationRationale(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        this?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+
+@Composable
+private fun NotificationPermissionPromptHost(
+    viewModel: NotificationPermissionPromptViewModel,
+    activity: Activity?,
+    isActive: Boolean,
+) {
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted -> viewModel.onResult(granted, activity.shouldShowNotificationRationale()) },
+    )
+    val isAsking by viewModel.collectAsState()
+
+    viewModel.collectSideEffect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    if (isAsking && isActive) {
         NotificationPermissionDialog(
-            onDismiss = notificationPermissionViewModel::onDismiss,
-            onConfirm = notificationPermissionViewModel::onConfirm,
+            onDismiss = viewModel::onDismiss,
+            onConfirm = viewModel::onConfirm,
         )
     }
 }
