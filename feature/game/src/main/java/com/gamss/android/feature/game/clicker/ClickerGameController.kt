@@ -22,7 +22,9 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
     var state by mutableStateOf(initial)
         private set
 
-    val isPlaying by derivedStateOf { state.phase == ClickerGamePhase.Playing }
+    val isFinished by derivedStateOf { state.phase == ClickerGamePhase.Finished }
+    val isCleared by derivedStateOf { state.isCleared }
+    val countdownSecond by derivedStateOf { state.countdownSecond }
     val score by derivedStateOf { state.score }
     val remainingTenths by derivedStateOf { state.remainingTenths }
 
@@ -31,10 +33,10 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
 
     val gauge by derivedStateOf { state.gauge }
 
-    fun tap(): Boolean {
+    fun tap(onFinished: (score: Int) -> Unit): Boolean {
         val next = state.tap()
         if (next === state) return false
-        state = next
+        update(next, onFinished)
         return true
     }
 
@@ -42,27 +44,29 @@ internal class ClickerGameController(initial: ClickerGameState = ClickerGameStat
         state = ClickerGameState()
     }
 
-    suspend fun runClock(): Nothing {
+    suspend fun runClock(onFinished: (score: Int) -> Unit) {
         var lastFrameMs = withFrameMillis { it }
-        while (true) {
+        while (!isFinished) {
             val frameMs = withFrameMillis { it }
-            state = state.advance((frameMs - lastFrameMs).coerceAtMost(MAX_FRAME_DELTA_MS))
+            advance((frameMs - lastFrameMs).coerceAtMost(MAX_FRAME_DELTA_MS), onFinished)
             lastFrameMs = frameMs
         }
     }
 
+    fun advance(deltaMs: Long, onFinished: (score: Int) -> Unit) {
+        update(state.advance(deltaMs), onFinished)
+    }
+
+    private fun update(next: ClickerGameState, onFinished: (score: Int) -> Unit) {
+        val finishing = state.phase != ClickerGamePhase.Finished && next.phase == ClickerGamePhase.Finished
+        state = next
+        if (finishing) onFinished(next.score)
+    }
+
     companion object {
-        val Saver = listSaver<ClickerGameController, Any>(
-            save = { with(it.state) { listOf(phase.name, score, elapsedMs) } },
-            restore = {
-                ClickerGameController(
-                    ClickerGameState(
-                        phase = ClickerGamePhase.valueOf(it[0] as String),
-                        score = it[1] as Int,
-                        elapsedMs = it[2] as Long,
-                    ),
-                )
-            },
+        val Saver = listSaver<ClickerGameController, Long>(
+            save = { with(it.state) { listOf(taps.toLong(), elapsedMs) } },
+            restore = { ClickerGameController(ClickerGameState(taps = it[0].toInt(), elapsedMs = it[1])) },
         )
     }
 }
