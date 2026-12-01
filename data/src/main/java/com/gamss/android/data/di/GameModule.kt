@@ -1,19 +1,14 @@
 package com.gamss.android.data.di
 
-import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.preferencesDataStoreFile
-import com.gamss.android.data.game.ClickerScoreDataStore
-import com.gamss.android.data.game.DataStoreClickerScoreHistory
-import com.gamss.android.domain.game.ClickerScoreHistory
+import com.gamss.android.data.remote.game.GameRecordService
+import com.gamss.android.data.repository.ClickerScoreRepositoryImpl
+import com.gamss.android.domain.game.ClickerScoreRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import retrofit2.Retrofit
 import javax.inject.Singleton
 
 @Module
@@ -21,20 +16,14 @@ import javax.inject.Singleton
 internal abstract class GameModule {
 
     @Binds
-    abstract fun bindClickerScoreHistory(
-        dataStoreClickerScoreHistory: DataStoreClickerScoreHistory,
-    ): ClickerScoreHistory
+    abstract fun bindClickerScoreRepository(
+        clickerScoreRepositoryImpl: ClickerScoreRepositoryImpl,
+    ): ClickerScoreRepository
 
     companion object {
         @Provides
         @Singleton
-        @ClickerScoreDataStore
-        fun provideClickerScoreDataStore(
-            @ApplicationContext context: Context,
-        ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-            produceFile = { context.preferencesDataStoreFile(CLICKER_SCORE_DATA_STORE_NAME) },
-        )
-
-        private const val CLICKER_SCORE_DATA_STORE_NAME = "clicker_score"
+        fun provideGameRecordService(retrofit: Retrofit): GameRecordService =
+            retrofit.create(GameRecordService::class.java)
     }
 }

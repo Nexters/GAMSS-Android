@@ -1,63 +1,52 @@
 package com.gamss.android.domain.game
 
+import com.gamss.android.core.common.AppResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 class RecordClickerScoreUseCaseTest {
 
-    private val history = FakeClickerScoreHistory()
-    private val recordScore = RecordClickerScoreUseCase(history)
+    private val topScores = listOf(ClickerScoreRecord(score = 120, playedAtMillis = 1L))
 
     @Test
-    fun `점수가 높은 순으로 정렬한다`() = runTest {
-        recordScore(ClickerScoreRecord(score = 10, playedAtMillis = 1L))
-        recordScore(ClickerScoreRecord(score = 30, playedAtMillis = 2L))
-        val result = recordScore(ClickerScoreRecord(score = 20, playedAtMillis = 3L))
+    fun `저장에 성공하면 상위 기록을 다시 조회해 반환한다`() = runTest {
+        val repository = FakeClickerScoreRepository(recordResult = AppResult.Success(Unit), topScores = topScores)
 
-        assertEquals(listOf(30, 20, 10), result.map { it.score })
-        assertEquals(result, history.load())
+        val result = RecordClickerScoreUseCase(repository)(120)
+
+        assertEquals(AppResult.Success(topScores), result)
+        assertEquals(listOf(120), repository.recordedScores)
+        assertEquals(listOf(CLICKER_TOP_SCORE_COUNT), repository.requestedCounts)
     }
 
     @Test
-    fun `점수가 같으면 먼저 낸 기록이 앞선다`() = runTest {
-        recordScore(ClickerScoreRecord(score = 10, playedAtMillis = 2L))
-        val result = recordScore(ClickerScoreRecord(score = 10, playedAtMillis = 1L))
+    fun `저장에 실패하면 조회하지 않고 실패를 반환한다`() = runTest {
+        val failure = AppResult.Failure(IOException())
+        val repository = FakeClickerScoreRepository(recordResult = failure, topScores = topScores)
 
-        assertEquals(listOf(1L, 2L), result.map { it.playedAtMillis })
+        val result = RecordClickerScoreUseCase(repository)(120)
+
+        assertEquals(failure, result)
+        assertEquals(emptyList<Int>(), repository.requestedCounts)
     }
 
-    @Test
-    fun `10개를 넘으면 순위 밖 기록을 버린다`() = runTest {
-        repeat(CLICKER_TOP_SCORE_COUNT) { index ->
-            recordScore(ClickerScoreRecord(score = 100 + index, playedAtMillis = index.toLong()))
+    private class FakeClickerScoreRepository(
+        private val recordResult: AppResult<Unit>,
+        private val topScores: List<ClickerScoreRecord>,
+    ) : ClickerScoreRepository {
+        val recordedScores = mutableListOf<Int>()
+        val requestedCounts = mutableListOf<Int>()
+
+        override suspend fun record(score: Int): AppResult<Unit> {
+            recordedScores += score
+            return recordResult
         }
 
-        val result = recordScore(ClickerScoreRecord(score = 1, playedAtMillis = 99L))
-
-        assertEquals(CLICKER_TOP_SCORE_COUNT, result.size)
-        assertEquals(100, result.last().score)
-    }
-
-    @Test
-    fun `10개가 찼어도 더 높은 점수는 들어가고 가장 낮은 기록이 빠진다`() = runTest {
-        repeat(CLICKER_TOP_SCORE_COUNT) { index ->
-            recordScore(ClickerScoreRecord(score = 100 + index, playedAtMillis = index.toLong()))
+        override suspend fun getTopScores(count: Int): AppResult<List<ClickerScoreRecord>> {
+            requestedCounts += count
+            return AppResult.Success(topScores)
         }
-
-        val result = recordScore(ClickerScoreRecord(score = 500, playedAtMillis = 99L))
-
-        assertEquals(500, result.first().score)
-        assertEquals(101, result.last().score)
-    }
-
-    private class FakeClickerScoreHistory : ClickerScoreHistory {
-        private var records = emptyList<ClickerScoreRecord>()
-
-        override suspend fun load(): List<ClickerScoreRecord> = records
-
-        override suspend fun update(
-            transform: (List<ClickerScoreRecord>) -> List<ClickerScoreRecord>,
-        ): List<ClickerScoreRecord> = transform(records).also { records = it }
     }
 }
