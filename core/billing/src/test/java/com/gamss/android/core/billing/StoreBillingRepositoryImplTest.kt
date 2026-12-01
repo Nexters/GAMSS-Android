@@ -1,5 +1,7 @@
 package com.gamss.android.core.billing
 
+import com.gamss.android.domain.payment.BillingOperationResult
+import com.gamss.android.domain.payment.BillingResultStatus
 import com.gamss.android.domain.payment.StoreConnectionState
 import io.mockk.coEvery
 import io.mockk.every
@@ -20,7 +22,7 @@ class StoreBillingRepositoryImplTest {
         val billing = mockk<BillingRepository>()
         every { billing.connectionState } returns connection
         coEvery { billing.queryProductDetails(listOf("p1")) } returns BillingProductQueryResult(
-            BillingOperationResult(true, 0), listOf(product), emptyList(),
+            BillingOperationResult(responseCode = 0, status = BillingResultStatus.OK), listOf(product), emptyList(),
         )
         val repository = StoreBillingRepositoryImpl(billing)
         connection.value = BillingConnectionState.CONNECTED

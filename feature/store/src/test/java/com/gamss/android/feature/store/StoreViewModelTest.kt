@@ -1,21 +1,21 @@
 package com.gamss.android.feature.store
 
 import android.util.Log
-import com.gamss.android.core.billing.BillingOperationResult
-import com.gamss.android.core.billing.BillingResultStatus
-import com.gamss.android.core.billing.PaymentEvent
-import com.gamss.android.core.billing.PaymentFailureReason
-import com.gamss.android.core.billing.PaymentNotice
-import com.gamss.android.core.billing.PaymentState
-import com.gamss.android.core.billing.PendingPurchaseVerifier
 import com.gamss.android.core.common.AppResult
 import com.gamss.android.core.common.network.ApiException
 import com.gamss.android.domain.auth.SessionExpiredException
+import com.gamss.android.domain.payment.BillingOperationResult
+import com.gamss.android.domain.payment.BillingResultStatus
 import com.gamss.android.domain.payment.ConnectBillingUseCase
 import com.gamss.android.domain.payment.GetBillingProductsUseCase
 import com.gamss.android.domain.payment.GetPaymentAccountTokenUseCase
 import com.gamss.android.domain.payment.GetPaymentProductsUseCase
 import com.gamss.android.domain.payment.ObserveBillingConnectionUseCase
+import com.gamss.android.domain.payment.PaymentEvent
+import com.gamss.android.domain.payment.PaymentFailureReason
+import com.gamss.android.domain.payment.PaymentNotice
+import com.gamss.android.domain.payment.PaymentState
+import com.gamss.android.domain.payment.PendingPurchaseVerifier
 import com.gamss.android.domain.payment.StoreConnectionState
 import com.gamss.android.domain.payment.StoreProduct
 import com.gamss.android.domain.payment.StoreProductQueryResult
@@ -377,7 +377,9 @@ class StoreViewModelTest {
             containerHost.purchase("token_300k")
             expectState { copy(isPreparing = true, error = null) }
             expectSideEffect(StoreSideEffect.LaunchBillingFlow(product, "account-token"))
-            containerHost.onBillingFlowResult(BillingOperationResult(isSuccess = false, responseCode = 6))
+            containerHost.onBillingFlowResult(
+                BillingOperationResult(responseCode = 6, status = BillingResultStatus.ERROR),
+            )
             expectState { copy(isPreparing = false, error = "결제창을 열 수 없습니다. (코드: 6)") }
             expectNoItems()
         }
@@ -405,7 +407,9 @@ class StoreViewModelTest {
             containerHost.purchase("token_300k")
             expectState { copy(isPreparing = true, error = null) }
             expectSideEffect(StoreSideEffect.LaunchBillingFlow(product, "account-token"))
-            containerHost.onBillingFlowResult(BillingOperationResult(isSuccess = true, responseCode = 0))
+            containerHost.onBillingFlowResult(
+                BillingOperationResult(responseCode = 0, status = BillingResultStatus.OK),
+            )
             expectState { copy(isPreparing = false, error = null) }
             expectNoItems()
         }
@@ -416,7 +420,6 @@ class StoreViewModelTest {
         viewModel().test(this) {
             containerHost.onBillingFlowResult(
                 BillingOperationResult(
-                    isSuccess = false,
                     responseCode = 1,
                     status = BillingResultStatus.USER_CANCELED,
                 ),
@@ -431,7 +434,6 @@ class StoreViewModelTest {
         viewModel().test(this) {
             containerHost.onBillingFlowResult(
                 BillingOperationResult(
-                    isSuccess = false,
                     responseCode = 7,
                     status = BillingResultStatus.ITEM_ALREADY_OWNED,
                 ),

@@ -1,13 +1,17 @@
 package com.gamss.android.core.billing
 
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
 import com.gamss.android.core.common.AppResult
 import com.gamss.android.domain.auth.AuthRepository
 import com.gamss.android.domain.auth.SessionState
+import com.gamss.android.domain.payment.PaymentEvent
+import com.gamss.android.domain.payment.PaymentFailureReason
+import com.gamss.android.domain.payment.PaymentNotice
+import com.gamss.android.domain.payment.PaymentRepository
+import com.gamss.android.domain.payment.PaymentState
 import com.gamss.android.domain.payment.PaymentStatus
-import com.gamss.android.domain.payment.VerifyGooglePurchaseUseCase
+import com.gamss.android.domain.payment.PendingPurchaseVerifier
+import com.gamss.android.domain.payment.paymentFailureReason
+import com.gamss.android.domain.payment.paymentMessage
 import com.gamss.android.domain.repository.TokenUsageRefreshNotifier
 import dagger.Binds
 import dagger.Module
@@ -18,7 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
@@ -27,26 +30,10 @@ import javax.inject.Inject
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
-/**
- * 앱 프로세스에서 구매 결과를 수신하고 서버 검증과 복구를 담당한다. 모든 메서드는 어느 스레드에서 호출해도
- * 된다 — 내부 상태 변경은 항상 [PaymentScope](메인 스레드) 안에서만 일어난다.
- */
-interface PendingPurchaseVerifier {
-    val state: StateFlow<PaymentState>
-
-    /** Application에서 한 번 호출한다. 최초 onStart와 이후 포그라운드 복귀를 처리한다. */
-    fun start()
-
-    fun requestRecovery()
-
-    /** UI가 [PaymentState.notices]의 안내를 표시한 뒤 호출한다. 호출 전까지 안내는 상태에 남는다. */
-    fun onNoticeShown(noticeId: Long)
-}
-
 @Singleton
 internal class PendingPurchaseVerifierImpl @Inject constructor(
     private val billing: BillingRepository,
-    private val verifyGooglePurchase: VerifyGooglePurchaseUseCase,
+    private val paymentRepository: PaymentRepository,
     private val auth: AuthRepository,
     private val tokenUsageRefreshNotifier: TokenUsageRefreshNotifier,
     @PaymentScope private val scope: CoroutineScope,
@@ -82,12 +69,6 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
         }
     }
 
-    override fun start() {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = requestRecovery()
-        })
-    }
-
     override fun requestRecovery() {
         scope.launch { recover() }
     }
@@ -97,7 +78,7 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
         if (recoveryInProgress) return
         // 실패한 구매도 다음 복귀에는 다시 조회한다. 같은 복귀 내 중복 콜백은 재전송하지 않는다.
         attemptedPurchases.clear()
-        mutableState.value = state.value.copy(billingError = null)
+        mutableState.value = state.value.copy(billingErrorMessage = null)
         if (billing.connectionState.value == BillingConnectionState.CONNECTED) {
             recoveryInProgress = true
             scope.launch {
@@ -122,11 +103,11 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
             }
             is BillingPurchaseOutcome.Pending -> showMessage("결제 대기 중입니다. 결제가 완료되면 다시 확인합니다.")
             BillingPurchaseOutcome.UserCanceled -> {
-                mutableState.value = state.value.copy(message = null, billingError = null)
+                mutableState.value = state.value.copy(message = null, billingErrorMessage = null)
             }
             BillingPurchaseOutcome.AlreadyOwned -> showMessage("미처리 구매를 확인하고 있습니다.")
             is BillingPurchaseOutcome.Error -> {
-                val updated = state.value.copy(message = null, billingError = outcome)
+                val updated = state.value.copy(message = null, billingErrorMessage = outcome.diagnosticMessage())
                 // 사용자가 진행한 결제의 실패만 안내한다. 백그라운드 복구 조회 실패는 다음 복구 때 다시 조회한다.
                 mutableState.value = if (outcome.source == BillingErrorSource.PURCHASE_UPDATE) {
                     updated.withNotice(PaymentEvent.PurchaseFailed)
@@ -141,10 +122,9 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
         mutableState.value = state.value.copy(
             isVerifying = true,
             message = "구매를 검증하고 있습니다.",
-            billingError = null,
+            billingErrorMessage = null,
         )
-        val params = VerifyGooglePurchaseUseCase.Params(productId, purchaseToken)
-        when (val result = verifyGooglePurchase(params)) {
+        when (val result = paymentRepository.verifyGooglePurchase(productId, purchaseToken)) {
             is AppResult.Success -> {
                 val grant = result.data
                 mutableState.value = when (grant.status) {
@@ -185,7 +165,7 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
     }
 
     private fun showMessage(message: String) {
-        mutableState.value = state.value.copy(message = message, billingError = null)
+        mutableState.value = state.value.copy(message = message, billingErrorMessage = null)
     }
 
     private fun PaymentState.withNoticeOnce(purchaseToken: String, event: PaymentEvent) =
@@ -194,28 +174,6 @@ internal class PendingPurchaseVerifierImpl @Inject constructor(
     private fun PaymentState.withNotice(event: PaymentEvent) =
         copy(notices = notices + PaymentNotice(id = nextNoticeId++, event = event))
 }
-
-sealed interface PaymentEvent {
-    data class Granted(val grantedTokens: Long) : PaymentEvent
-    data class VerificationFailed(val reason: PaymentFailureReason) : PaymentEvent
-
-    /** Play 결제 자체가 실패했다(구매 콜백의 오류 응답). 사용자 취소는 포함하지 않는다. */
-    data object PurchaseFailed : PaymentEvent
-}
-
-/**
- * [notices]는 UI가 한 번씩 안내해야 할 결과 목록이다. 일회성 이벤트 대신 상태로 두어, 화면이 없을 때
- * 발생한 안내도 남아 있다가 표시되고, 세션이 바뀌면 상태와 함께 초기화되어 다른 계정에 노출되지 않는다.
- */
-data class PaymentState(
-    val isVerifying: Boolean = false,
-    val paidBalance: Long? = null,
-    val message: String? = null,
-    val billingError: BillingPurchaseOutcome.Error? = null,
-    val notices: List<PaymentNotice> = emptyList(),
-)
-
-data class PaymentNotice(val id: Long, val event: PaymentEvent)
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

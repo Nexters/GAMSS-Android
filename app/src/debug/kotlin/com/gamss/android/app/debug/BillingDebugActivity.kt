@@ -31,17 +31,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.gamss.android.app.R
-import com.gamss.android.core.billing.BillingOperationResult
 import com.gamss.android.core.billing.BillingProduct
 import com.gamss.android.core.billing.BillingRepository
-import com.gamss.android.core.billing.PaymentState
-import com.gamss.android.core.billing.paymentMessage
 import com.gamss.android.core.designsystem.component.GamssPaperBackground
 import com.gamss.android.core.designsystem.component.GamssText
 import com.gamss.android.core.designsystem.component.GamssTopBar
 import com.gamss.android.core.designsystem.theme.GamssTheme
 import com.gamss.android.domain.auth.AuthRepository
 import com.gamss.android.domain.auth.SessionState
+import com.gamss.android.domain.payment.BillingOperationResult
+import com.gamss.android.domain.payment.PaymentState
 import com.gamss.android.domain.payment.StoreConnectionState
 import com.gamss.android.domain.payment.StoreProduct
 import com.gamss.android.feature.login.LoginScreen
@@ -165,7 +164,7 @@ private fun BillingDebugScreen(
 private fun BillingDebugStatus(payment: PaymentState) {
     payment.paidBalance?.let { GamssText("지급 응답 시점의 유료 토큰 잔액: ${it.formatted()} 토큰") }
     payment.message?.let { GamssText(it) }
-    payment.billingError?.let { GamssText(it.paymentMessage()) }
+    payment.billingErrorMessage?.let { GamssText(it) }
 }
 
 @Composable
