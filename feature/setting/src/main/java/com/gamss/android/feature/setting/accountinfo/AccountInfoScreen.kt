@@ -33,6 +33,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 fun AccountInfoScreen(
     onBackClick: () -> Unit,
     onNicknameChangeClick: (currentNickname: String) -> Unit,
+    onTokenUsageClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountInfoViewModel = hiltViewModel(),
 ) {
@@ -41,7 +42,10 @@ fun AccountInfoScreen(
 
     // 닉네임 변경 화면에서 저장하고 돌아왔을 때 최신 정보를 다시 불러오기 위해
     // ViewModel init이 아니라 화면이 보일 때마다 실행되는 LaunchedEffect로 조회한다.
-    LaunchedEffect(Unit) { viewModel.loadUserInfo() }
+    LaunchedEffect(Unit) {
+        viewModel.loadUserInfo()
+        viewModel.loadTokenUsage()
+    }
 
     viewModel.collectSideEffect { sideEffect ->
         Toast.makeText(context, sideEffect.toMessage(), Toast.LENGTH_SHORT).show()
@@ -100,6 +104,11 @@ fun AccountInfoScreen(
                     title = stringResource(R.string.account_info_email),
                     onClick = {},
                     additionalInfo = state.userProfile?.email,
+                )
+                SettingListItem(
+                    title = stringResource(R.string.token_usage_info),
+                    onClick = onTokenUsageClick,
+                    additionalInfo = state.tokenUsagePercent?.let { "$it%" },
                 )
                 SettingListItem(
                     title = stringResource(R.string.account_info_logout),
