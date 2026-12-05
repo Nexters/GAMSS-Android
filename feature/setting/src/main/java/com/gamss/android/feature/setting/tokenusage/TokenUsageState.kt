@@ -1,4 +1,4 @@
-package com.gamss.android.feature.setting.token_usage
+package com.gamss.android.feature.setting.tokenusage
 
 data class TokenUsageState(
     val isLoading: Boolean = false,

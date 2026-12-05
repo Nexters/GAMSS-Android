@@ -1,4 +1,4 @@
-package com.gamss.android.feature.setting.token_usage
+package com.gamss.android.feature.setting.tokenusage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -69,7 +69,7 @@ import com.gamss.android.feature.setting.navigation.NicknameChangeKey
 import com.gamss.android.feature.setting.navigation.SettingKey
 import com.gamss.android.feature.setting.navigation.TokenUsageKey
 import com.gamss.android.feature.setting.nicknamechange.NicknameChangeScreen
-import com.gamss.android.feature.setting.token_usage.TokenUsageScreen
+import com.gamss.android.feature.setting.tokenusage.TokenUsageScreen
 import com.gamss.android.feature.store.StoreScreen
 import com.gamss.android.feature.store.navigation.StoreKey
 import com.gamss.android.feature.webview.GamssWebPage
