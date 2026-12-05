@@ -27,6 +27,7 @@ import com.gamss.android.domain.emotion.ConversationEmotionAccumulator
 import com.gamss.android.domain.emotion.EmotionCharacter
 import com.gamss.android.domain.emotion.EmotionClassifier
 import com.gamss.android.domain.emotion.EmotionLabel
+import com.gamss.android.domain.push.ReplyNotifier
 import com.gamss.android.domain.safety.DetectRiskInTextUseCase
 import com.gamss.android.domain.safety.RiskLexicon
 import com.gamss.android.domain.safety.RiskLexiconRepository
@@ -81,6 +82,7 @@ internal fun conversationSession(repository: ConversationRepository) = Conversat
 internal class RecordingConversationRepository(
     private val sendFailure: Throwable? = null,
     private val gate: CompletableDeferred<Unit>? = null,
+    private val comments: List<Message> = emptyList(),
 ) : ConversationRepository {
     var sentContent: String? = null
         private set
@@ -117,7 +119,7 @@ internal class RecordingConversationRepository(
                     content = content,
                 ),
                 commentStatus = CommentGenerationStatus.DONE,
-                comments = emptyList(),
+                comments = comments,
             ),
         )
     }
@@ -193,4 +195,17 @@ private object FlatClassifier : EmotionClassifier {
         val scores = EmotionLabel.entries.associate { it.koLabel to 0.1f }
         return ClassificationResult(EmotionLabel.ANGER.koLabel, 0.1f, scores)
     }
+}
+
+internal class RecordingReplyNotifier : ReplyNotifier {
+    override var isAppInForeground = true
+    val notified = mutableListOf<Pair<Long, List<Message>>>()
+
+    override fun notify(conversationId: Long, replies: List<Message>) {
+        notified += conversationId to replies
+    }
+
+    override fun cancel(conversationId: Long) = Unit
+
+    override fun cancelAll() = Unit
 }

@@ -77,6 +77,8 @@ import com.gamss.android.feature.webview.navigation.WebViewKey
 @Composable
 fun MainScreen(
     onScreenView: (NavKey) -> Unit,
+    conversationToOpen: Long?,
+    onConversationOpened: () -> Unit,
     modelDownloadPromptViewModel: ModelDownloadPromptViewModel = hiltViewModel(),
 ) {
     val destinations = remember { topLevelDestinations() }
@@ -92,6 +94,11 @@ fun MainScreen(
     DoubleBackToExitHandler(enabled = { !navigationState.canGoBack })
     LaunchedEffect(navigationState.currentKey) {
         onScreenView(navigationState.currentKey)
+    }
+    LaunchedEffect(conversationToOpen) {
+        conversationToOpen ?: return@LaunchedEffect
+        navigator.openFromOutside(ChatRoomKey(conversationToOpen))
+        onConversationOpened()
     }
 
     // 종이 보드가 상태바와 탭바 뒤까지 이어져야 해서 Scaffold 바깥에 깐다.
@@ -225,6 +232,7 @@ private fun mainEntryProvider(navigator: Navigator) = entryProvider {
             },
             onBackClick = navigator::goBack,
             onNavigateToStore = { navigator.navigate(StoreKey) },
+            isInBackStack = { navigator.state.subStacks.values.any { key in it } },
             isActive = navigator.state.currentKey == key,
         )
     }

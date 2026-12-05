@@ -15,6 +15,7 @@ import com.gamss.android.domain.conversation.Message
 import com.gamss.android.domain.conversation.MessageSender
 import com.gamss.android.domain.conversation.nextCommentRevealGapMillis
 import com.gamss.android.domain.conversation.takeWithinMessageLimit
+import com.gamss.android.domain.push.ReplyNotifier
 import com.gamss.android.domain.repository.TokenUsageRefreshNotifier
 import com.gamss.android.domain.safety.DetectRiskInTextUseCase
 import com.gamss.android.domain.safety.RiskLevel
@@ -44,6 +45,7 @@ class ChatRoomViewModel @Inject constructor(
     private val detectRiskInText: DetectRiskInTextUseCase,
     private val getDailyTokenUsageUseCase: GetDailyTokenUsageUseCase,
     private val analyticsTracker: AnalyticsTracker,
+    private val replyNotifier: ReplyNotifier,
 ) : ViewModel(),
     ContainerHost<ChatRoomState, ChatRoomSideEffect> {
 
@@ -57,6 +59,10 @@ class ChatRoomViewModel @Inject constructor(
 
     @Volatile
     private var tokenAlertJob: Job? = null
+
+    // 화면이 보이는지는 컴포지션에만 있어 ViewModel 이 직접 읽을 수 없다. 답장이 도착하는 시점에 알아야 해서 저장한다.
+    @Volatile
+    private var isScreenShown = true
 
     /** 서버 응답 전에 먼저 그리는 내 메시지의 임시 id. 서버 id(양수)와 겹치지 않게 음수를 쓴다. */
     private val localMessageIdCounter = AtomicLong(-1)
@@ -95,6 +101,21 @@ class ChatRoomViewModel @Inject constructor(
     fun onScreenPaused() {
         tokenAlertJob?.cancel()
         tokenAlertJob = null
+    }
+
+    fun onScreenShown(conversationId: Long) {
+        isScreenShown = true
+        replyNotifier.cancel(conversationId)
+    }
+
+    /** 방이 열린 채 화면에서 가려지면 답장을 하나씩 그려도 볼 사람이 없어 알림으로 대신한다. */
+    fun onScreenHidden() {
+        isScreenShown = false
+        intent {
+            val replies = flushPendingComments()
+            // 반영하는 사이 화면이 다시 보이면 onScreenShown 의 취소가 먼저 실행되어 알림이 남으므로 다시 확인한다.
+            if (!isScreenShown) notifyReplies(replyNotifier, replies)
+        }
     }
 
     private fun observeTokenExhausted() = intent {
@@ -427,6 +448,11 @@ class ChatRoomViewModel @Inject constructor(
 
     private fun launchCommentReveal() {
         revealJob = intent {
+            if (!isScreenShown) {
+                val replies = takePendingComments()
+                if (!isScreenShown) notifyReplies(replyNotifier, replies)
+                return@intent
+            }
             while (state.pendingComments.isNotEmpty()) {
                 delay(nextCommentRevealGapMillis())
                 reduce {
@@ -444,19 +470,10 @@ class ChatRoomViewModel @Inject constructor(
         }
     }
 
-    private suspend fun ChatRoomSyntax.flushPendingComments() {
+    private suspend fun ChatRoomSyntax.flushPendingComments(): List<Message> {
         revealJob?.cancelAndJoin()
         revealJob = null
-        reduce {
-            if (state.pendingComments.isEmpty()) {
-                state
-            } else {
-                state.copy(
-                    messages = state.messages + state.pendingComments,
-                    pendingComments = emptyList(),
-                )
-            }
-        }
+        return takePendingComments()
     }
 
     // LIMIT_EXCEEDED는 토큰이 이미 소진됐을 때 나는 신호라, onSend() 성공 분기에서 이미 호출하는
@@ -492,4 +509,26 @@ private suspend fun <T : EndFlow> ChatRoomSyntax.moveEndFlow(next: (EndFlow) -> 
         moved?.let { state.copy(endFlow = it) } ?: state
     }
     return moved
+}
+
+// reduce 가 다시 실행될 수 있으므로 실제로 반영된 실행이 옮긴 답장을 반환한다.
+private suspend fun ChatRoomSyntax.takePendingComments(): List<Message> {
+    var taken = emptyList<Message>()
+    reduce {
+        taken = state.pendingComments
+        if (taken.isEmpty()) {
+            state
+        } else {
+            state.copy(
+                messages = state.messages + taken,
+                pendingComments = emptyList(),
+            )
+        }
+    }
+    return taken
+}
+
+private fun ChatRoomSyntax.notifyReplies(notifier: ReplyNotifier, replies: List<Message>) {
+    val conversationId = state.conversationId ?: return
+    if (replies.isNotEmpty()) notifier.notify(conversationId, replies)
 }

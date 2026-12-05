@@ -9,6 +9,7 @@ import com.gamss.android.domain.analytics.AnalyticsTracker
 import com.gamss.android.domain.auth.ObserveSessionStateUseCase
 import com.gamss.android.domain.auth.RestoreSessionUseCase
 import com.gamss.android.domain.auth.SessionState
+import com.gamss.android.domain.push.ReplyNotifier
 import com.gamss.android.domain.push.SyncDeviceTokenUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import org.orbitmvi.orbit.ContainerHost
@@ -21,6 +22,7 @@ class MainViewModel @Inject constructor(
     private val observeSessionStateUseCase: ObserveSessionStateUseCase,
     private val syncDeviceTokenUseCase: SyncDeviceTokenUseCase,
     private val analyticsTracker: AnalyticsTracker,
+    private val replyNotifier: ReplyNotifier,
 ) : ViewModel(), ContainerHost<MainState, Unit> {
 
     override val container = container<MainState, Unit>(MainState())
@@ -38,6 +40,8 @@ class MainViewModel @Inject constructor(
         observeSessionStateUseCase().collect { sessionState ->
             reduce { state.copy(sessionState = sessionState) }
             syncDeviceTokenIfAuthenticated(sessionState)
+            // 답장 알림에는 감정 기록 원문이 담겨 있어, 로그아웃한 뒤 다음 사용자에게 보이지 않게 지운다.
+            if (sessionState == SessionState.Unauthenticated) replyNotifier.cancelAll()
         }
     }
 
