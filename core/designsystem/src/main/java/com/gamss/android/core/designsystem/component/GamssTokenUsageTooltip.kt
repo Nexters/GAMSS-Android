@@ -154,8 +154,11 @@ private fun TokenUsageFooter(
     }
 }
 
+/**
+ * 토큰 사용량을 보여주는 상태바.
+ */
 @Composable
-private fun TokenUsageProgressBar(percent: Int, modifier: Modifier = Modifier) {
+fun TokenUsageProgressBar(percent: Int, modifier: Modifier = Modifier) {
     val fraction = (percent / PERCENT_DENOMINATOR).coerceIn(0f, 1f)
     Box(
         modifier = modifier

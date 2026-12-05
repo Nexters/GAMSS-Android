@@ -210,7 +210,10 @@ private fun mainEntryProvider(navigator: Navigator) = entryProvider {
         )
     }
     entry<TokenUsageKey>(metadata = detailSlideTransition) {
-        TokenUsageScreen(onBackClick = navigator::goBack)
+        TokenUsageScreen(
+            onBackClick = navigator::goBack,
+            onPurchaseClick = { navigator.navigate(StoreKey) },
+        )
     }
     entry<WebViewKey>(metadata = detailSlideTransition) { key ->
         WebViewScreen(page = key.page, onBackClick = navigator::goBack)
