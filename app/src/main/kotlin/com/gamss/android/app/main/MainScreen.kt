@@ -67,7 +67,9 @@ import com.gamss.android.feature.setting.main.SettingScreen
 import com.gamss.android.feature.setting.navigation.AccountInfoKey
 import com.gamss.android.feature.setting.navigation.NicknameChangeKey
 import com.gamss.android.feature.setting.navigation.SettingKey
+import com.gamss.android.feature.setting.navigation.TokenUsageKey
 import com.gamss.android.feature.setting.nicknamechange.NicknameChangeScreen
+import com.gamss.android.feature.setting.tokenusage.TokenUsageScreen
 import com.gamss.android.feature.store.StoreScreen
 import com.gamss.android.feature.store.navigation.StoreKey
 import com.gamss.android.feature.webview.GamssWebPage
@@ -198,12 +200,19 @@ private fun mainEntryProvider(navigator: Navigator) = entryProvider {
         AccountInfoScreen(
             onBackClick = navigator::goBack,
             onNicknameChangeClick = { nickname -> navigator.navigate(NicknameChangeKey(nickname)) },
+            onTokenUsageClick = { navigator.navigate(TokenUsageKey) },
         )
     }
     entry<NicknameChangeKey>(metadata = detailSlideTransition) { key ->
         NicknameChangeScreen(
             currentNickname = key.currentNickname,
             onBackClick = navigator::goBack,
+        )
+    }
+    entry<TokenUsageKey>(metadata = detailSlideTransition) {
+        TokenUsageScreen(
+            onBackClick = navigator::goBack,
+            onPurchaseClick = { navigator.navigate(StoreKey) },
         )
     }
     entry<WebViewKey>(metadata = detailSlideTransition) { key ->
