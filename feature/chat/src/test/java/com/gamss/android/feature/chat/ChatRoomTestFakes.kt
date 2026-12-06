@@ -32,6 +32,7 @@ import com.gamss.android.domain.push.DeviceTokenRepository
 import com.gamss.android.domain.push.NotificationPermissionChecker
 import com.gamss.android.domain.push.NotificationPermissionPromptHistory
 import com.gamss.android.domain.push.PushTokenProvider
+import com.gamss.android.domain.push.ReplyNotifier
 import com.gamss.android.domain.repository.TokenUsageAlert
 import com.gamss.android.domain.repository.TokenUsageRefreshNotifier
 import com.gamss.android.domain.safety.DetectRiskInTextUseCase
@@ -69,6 +70,7 @@ internal fun chatRoomViewModel(
     userRepository: UserRepository = FakeUserRepository(),
     riskLexiconRepository: RiskLexiconRepository = FixedRiskLexiconRepository(EmptyRiskLexicon),
     analyticsTracker: AnalyticsTracker = RecordingAnalyticsTracker(),
+    replyNotifier: ReplyNotifier = RecordingReplyNotifier(),
 ): ChatRoomViewModel = ChatRoomViewModel(
     tokenUsageRefreshNotifier = tokenUsageRefreshNotifier,
     detectRiskInText = DetectRiskInTextUseCase(
@@ -93,6 +95,7 @@ internal fun chatRoomViewModel(
         pendingReveal = pendingReveal,
     ),
     analyticsTracker = analyticsTracker,
+    replyNotifier = replyNotifier,
 )
 
 internal class FakeNotificationPermission(
@@ -130,6 +133,22 @@ internal class RecordingDeviceTokenRepository : DeviceTokenRepository {
         unregisterCount++
         return AppResult.Success(Unit)
     }
+}
+
+internal class RecordingReplyNotifier : ReplyNotifier {
+    override val isAppInForeground = true
+    val notified = mutableListOf<Pair<Long, List<Message>>>()
+    val cancelled = mutableListOf<Long>()
+
+    override fun notify(conversationId: Long, replies: List<Message>) {
+        notified += conversationId to replies
+    }
+
+    override fun cancel(conversationId: Long) {
+        cancelled += conversationId
+    }
+
+    override fun cancelAll() = Unit
 }
 
 internal class RecordingAnalyticsTracker : AnalyticsTracker {

@@ -5,6 +5,8 @@ import com.gamss.android.core.common.network.ApiException
 import com.gamss.android.domain.analytics.AnalyticsEvent
 import com.gamss.android.domain.conversation.ConversationRepository
 import com.gamss.android.domain.conversation.MAX_MESSAGE_LENGTH
+import com.gamss.android.domain.conversation.Message
+import com.gamss.android.domain.conversation.MessageSender
 import com.gamss.android.domain.emotion.EmotionCharacter
 import com.gamss.android.domain.safety.DetectRiskInTextUseCase
 import com.gamss.android.domain.safety.RiskLevel
@@ -32,11 +34,12 @@ class HomeViewModelTest {
     private val getUserInfoUseCase: GetUserInfoUseCase = mockk()
     private val repository = RecordingConversationRepository()
     private val analyticsTracker = RecordingAnalyticsTracker()
+    private val replyNotifier = RecordingReplyNotifier()
 
     private fun viewModel(
         repository: ConversationRepository = this.repository,
         detectRisk: DetectRiskInTextUseCase = riskDetector(),
-    ) = HomeViewModel(getUserInfoUseCase, conversationSession(repository), detectRisk, analyticsTracker)
+    ) = HomeViewModel(getUserInfoUseCase, conversationSession(repository), detectRisk, analyticsTracker, replyNotifier)
 
     @Test
     fun `유저 정보를 받아오면 인사말에 쓸 닉네임이 채워진다`() = runTest {
@@ -149,6 +152,51 @@ class HomeViewModelTest {
             containerHost.loadUserInfo()
             expectState { copy(userInfo = UserInfoState.NetworkError, isEmotionPickerExpanded = false) }
         }
+    }
+
+    @Test
+    fun `백그라운드에서 첫 응답을 받으면 답장을 알린다`() = runTest {
+        val reply = Message(
+            id = 2L,
+            conversationId = NEW_ROOM_ID,
+            sender = MessageSender.Character(EmotionCharacter.JOY),
+            content = "괜찮아",
+        )
+        val homeViewModel = viewModel(repository = RecordingConversationRepository(comments = listOf(reply)))
+        replyNotifier.isAppInForeground = false
+
+        homeViewModel.test(this) {
+            containerHost.onInputChange(WORRY)
+            expectState { copy(input = WORRY) }
+            containerHost.onSubmit()
+            expectState { copy(isSending = true) }
+            expectState { copy(isSending = false) }
+            expectState { copy(input = "") }
+        }
+
+        assertEquals(listOf(NEW_ROOM_ID to listOf(reply)), replyNotifier.notified)
+    }
+
+    @Test
+    fun `포그라운드에서 첫 응답을 받으면 알리지 않는다`() = runTest {
+        val reply = Message(
+            id = 2L,
+            conversationId = NEW_ROOM_ID,
+            sender = MessageSender.Character(EmotionCharacter.JOY),
+            content = "괜찮아",
+        )
+        val homeViewModel = viewModel(repository = RecordingConversationRepository(comments = listOf(reply)))
+
+        homeViewModel.test(this) {
+            containerHost.onInputChange(WORRY)
+            expectState { copy(input = WORRY) }
+            containerHost.onSubmit()
+            expectState { copy(isSending = true) }
+            expectState { copy(isSending = false) }
+            expectState { copy(input = "") }
+        }
+
+        assertEquals(emptyList<Pair<Long, List<Message>>>(), replyNotifier.notified)
     }
 
     @Test

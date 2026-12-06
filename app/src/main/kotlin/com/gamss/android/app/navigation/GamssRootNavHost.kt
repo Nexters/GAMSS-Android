@@ -33,6 +33,8 @@ import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
 fun GamssRootNavHost(
+    conversationToOpen: Long?,
+    onConversationOpened: () -> Unit,
     mainViewModel: MainViewModel = hiltViewModel(),
 ) {
     val state by mainViewModel.collectAsState()
@@ -51,6 +53,8 @@ fun GamssRootNavHost(
         else -> RootNavDisplay(
             sessionState = state.sessionState,
             onScreenView = mainViewModel::trackScreenView,
+            conversationToOpen = conversationToOpen,
+            onConversationOpened = onConversationOpened,
         )
     }
 }
@@ -59,6 +63,8 @@ fun GamssRootNavHost(
 private fun RootNavDisplay(
     sessionState: SessionState,
     onScreenView: (NavKey) -> Unit,
+    conversationToOpen: Long?,
+    onConversationOpened: () -> Unit,
 ) {
     val initialKey = if (sessionState == SessionState.Authenticated) MainKey else LoginKey
     val backStack = rememberNavBackStack(initialKey)
@@ -81,6 +87,10 @@ private fun RootNavDisplay(
             replaceRoot(LoginKey)
         }
     }
+    // 로그인 화면에서 누른 이전 계정의 답장 알림을 다음 로그인에서 열지 않는다.
+    LaunchedEffect(sessionState, conversationToOpen) {
+        if (sessionState == SessionState.Unauthenticated && conversationToOpen != null) onConversationOpened()
+    }
 
     val entries = rememberDecoratedNavEntries(
         backStack = backStack,
@@ -101,7 +111,11 @@ private fun RootNavDisplay(
                 OnboardingScreen(onComplete = { replaceRoot(MainKey) })
             }
             entry<MainKey> {
-                MainScreen(onScreenView = onScreenView)
+                MainScreen(
+                    onScreenView = onScreenView,
+                    conversationToOpen = conversationToOpen,
+                    onConversationOpened = onConversationOpened,
+                )
             }
         },
     )

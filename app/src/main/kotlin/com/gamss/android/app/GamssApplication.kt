@@ -47,18 +47,24 @@ class GamssApplication : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = pendingPurchaseVerifier.requestRecovery()
         })
-        createNotificationChannel()
+        createNotificationChannels()
         applicationScope.launch { refreshRiskLexicon() }
         applicationScope.launch { initializeRemoteConfig() }
     }
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
+        val defaultChannel = NotificationChannel(
             getString(R.string.default_notification_channel_id),
             getString(R.string.default_notification_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         )
-        getSystemService<NotificationManager>()?.createNotificationChannel(channel)
+        // 채널 중요도는 처음 만든 뒤 앱에서 바꿀 수 없어서, 상단 배너가 필요한 답장은 채널을 따로 둔다.
+        val replyChannel = NotificationChannel(
+            getString(R.string.reply_notification_channel_id),
+            getString(R.string.reply_notification_channel_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        getSystemService<NotificationManager>()?.createNotificationChannels(listOf(defaultChannel, replyChannel))
     }
 }

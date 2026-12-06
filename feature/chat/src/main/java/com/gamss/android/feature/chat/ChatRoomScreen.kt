@@ -60,6 +60,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.gamss.android.core.common.util.formatConversationDate
 import com.gamss.android.core.designsystem.component.GamssIcons
 import com.gamss.android.core.designsystem.component.GamssScrollToBottomButton
@@ -109,6 +110,7 @@ fun ChatRoomScreen(
     onCardDiscard: (EmotionCharacter, Long) -> Unit,
     onBackClick: () -> Unit,
     onNavigateToStore: () -> Unit,
+    isInBackStack: () -> Boolean,
     isActive: Boolean = true,
     modifier: Modifier = Modifier,
     viewModel: ChatRoomViewModel = hiltViewModel(),
@@ -127,6 +129,15 @@ fun ChatRoomScreen(
     LifecycleResumeEffect(conversationId) {
         viewModel.onScreenResumed()
         onPauseOrDispose { viewModel.onScreenPaused() }
+    }
+    // 권한 다이얼로그처럼 화면이 잠깐 가려지는 ON_PAUSE 에서는 답장을 알림으로 넘기지 않도록 STARTED 를 기준으로 삼는다.
+    // 뒤로 가기로 닫은 방은 백스택에 없으므로 사용자가 직접 나간 것으로 보고 알리지 않는다.
+    // 다크 모드 전환 같은 재생성도 곧바로 다시 보이므로 알리지 않는다.
+    LifecycleStartEffect(conversationId) {
+        viewModel.onScreenShown(conversationId)
+        onStopOrDispose {
+            if (isInBackStack() && activity?.isChangingConfigurations != true) viewModel.onScreenHidden()
+        }
     }
 
     val tokenUsageLowMessage = stringResource(R.string.chat_room_token_usage_low_toast)

@@ -49,6 +49,16 @@ class Navigator(val state: NavigationState) {
         }
     }
 
+    /**
+     * 같은 key 가 다른 탭에 열려 있으면 그 탭으로 옮긴다. 두 탭에 같은 key 를 쌓으면 entry 가
+     * ViewModelStore 를 함께 쓰게 되어, 한쪽에서 닫을 때 다른 탭에 남은 화면의 ViewModel 도 지워진다.
+     */
+    fun openFromOutside(key: NavKey) {
+        val owningTab = state.subStacks.entries.firstOrNull { (_, stack) -> key in stack }?.key
+        if (owningTab != null && owningTab != state.currentTopLevelKey) goToTopLevel(owningTab)
+        goToKey(key)
+    }
+
     fun finishCurrentFlow() {
         clearSubStack()
     }

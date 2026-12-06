@@ -10,6 +10,7 @@ import com.gamss.android.domain.conversation.ConversationSession
 import com.gamss.android.domain.conversation.MAX_MESSAGE_LENGTH
 import com.gamss.android.domain.conversation.takeWithinMessageLimit
 import com.gamss.android.domain.emotion.EmotionCharacter
+import com.gamss.android.domain.push.ReplyNotifier
 import com.gamss.android.domain.safety.DetectRiskInTextUseCase
 import com.gamss.android.domain.safety.RiskLevel
 import com.gamss.android.domain.user.GetUserInfoUseCase
@@ -33,6 +34,7 @@ class HomeViewModel @Inject constructor(
     private val session: ConversationSession,
     private val detectRiskInText: DetectRiskInTextUseCase,
     private val analyticsTracker: AnalyticsTracker,
+    private val replyNotifier: ReplyNotifier,
 ) : ViewModel(), ContainerHost<HomeState, HomeSideEffect> {
 
     private val _openConversationEvents = MutableSharedFlow<Long>(replay = 0)
@@ -144,6 +146,10 @@ class HomeViewModel @Inject constructor(
                 // applicationScope 로 돌려서 이 화면을 벗어나도 끊기지 않는다.
                 viewModelScope.launch { session.finishSend() }
                 val conversationId = result.data.message.conversationId
+                // 백그라운드에서는 컴포지션이 멈춰 채팅방이 열리지 않으므로 답장 알림을 여기서 띄운다.
+                if (!replyNotifier.isAppInForeground && result.data.comments.isNotEmpty()) {
+                    replyNotifier.notify(conversationId, result.data.comments)
+                }
                 // 안내는 이동 이벤트가 아니라 상태에 싣는다. 이벤트는 구독자가 없으면 버려지므로
                 // 응답을 기다리는 사이 탭을 옮기면 안내를 한 번도 못 보게 된다.
                 if (detection.level != RiskLevel.NONE) {

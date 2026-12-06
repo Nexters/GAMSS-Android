@@ -122,6 +122,30 @@ class NavigatorTest {
         assertEquals(null, navigator.consumeShreddedCardId())
     }
 
+    @Test
+    fun 다른_탭에_열려_있는_대화방을_바깥에서_열면_그_탭으로_옮긴다() {
+        val navigator = navigator()
+        navigator.navigate(ChatRoomKey(CONVERSATION_ID))
+        navigator.navigate(ArchiveKey)
+
+        navigator.openFromOutside(ChatRoomKey(CONVERSATION_ID))
+
+        assertEquals(HomeKey, navigator.state.currentTopLevelKey)
+        assertEquals(listOf(HomeKey, ChatRoomKey(CONVERSATION_ID)), navigator.state.currentSubStack.toList())
+        assertEquals(listOf(ArchiveKey), navigator.state.subStacks.getValue(ArchiveKey).toList())
+    }
+
+    @Test
+    fun 열려_있지_않은_대화방을_바깥에서_열면_지금_탭에_올린다() {
+        val navigator = navigator()
+        navigator.navigate(ArchiveKey)
+
+        navigator.openFromOutside(ChatRoomKey(CONVERSATION_ID))
+
+        assertEquals(ArchiveKey, navigator.state.currentTopLevelKey)
+        assertEquals(ChatRoomKey(CONVERSATION_ID), navigator.state.currentKey)
+    }
+
     private companion object {
         const val CARD_ID = 7L
         const val CONVERSATION_ID = 42L

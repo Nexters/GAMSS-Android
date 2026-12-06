@@ -15,4 +15,9 @@
 
     <string name="default_notification_channel_id" translatable="false">push_default</string>
     <string name="default_notification_channel_name">알림</string>
+
+    <string name="reply_notification_channel_id" translatable="false">reply</string>
+    <string name="reply_notification_channel_name">답장</string>
+    <string name="reply_notification_public_title">답장이 도착했어요</string>
+    <string name="reply_notification_title_multiple">%1$s 외 %2$d명</string>
 </resources>
