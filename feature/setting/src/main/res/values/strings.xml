@@ -10,6 +10,7 @@
     <string name="setting_list_app_version">앱 버전</string>
     <string name="account_info_nickname_change">닉네임 변경</string>
     <string name="account_info_email">이메일</string>
+    <string name="token_usage_info">토큰 사용량</string>
     <string name="account_info_logout">로그아웃</string>
     <string name="account_info_delete_user_info">회원탈퇴</string>
     <string name="account_info_logout_dialog_title">로그아웃 하시겠어요?</string>
@@ -23,4 +24,9 @@
     <string name="nickname_change_input_error_min_length">닉네임은 2자 이상으로 입력해주세요.</string>
     <string name="nickname_change_input_error_max_length">닉네임은 10자 이하로 입력해주세요.</string>
     <string name="nickname_change_save">저장하기</string>
+    <string name="token_usage_free_title">무료 토큰</string>
+    <string name="token_usage_paid_title">유료 토큰</string>
+    <string name="token_usage_reset_time">오전 5:00에 초기화</string>
+    <string name="token_usage_purchase_button_label">구매하기</string>
+    <string name="token_usage_percent">%1$d%% 사용됨</string>
 </resources>

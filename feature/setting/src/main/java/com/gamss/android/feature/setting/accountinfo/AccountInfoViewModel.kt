@@ -3,6 +3,7 @@ package com.gamss.android.feature.setting.accountinfo
 import androidx.lifecycle.ViewModel
 import com.gamss.android.core.common.AppResult
 import com.gamss.android.domain.auth.LogoutUseCase
+import com.gamss.android.domain.usecase.GetDailyTokenUsageUseCase
 import com.gamss.android.domain.user.DeleteUserAccountUseCase
 import com.gamss.android.domain.user.GetUserInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,6 +16,7 @@ class AccountInfoViewModel @Inject constructor(
     private val getUserInfoUseCase: GetUserInfoUseCase,
     private val deleteUserAccountUseCase: DeleteUserAccountUseCase,
     private val logoutUseCase: LogoutUseCase,
+    private val getDailyTokenUsageUseCase: GetDailyTokenUsageUseCase,
 ) : ViewModel(), ContainerHost<AccountInfoState, AccountInfoSideEffect> {
 
     override val container = container<AccountInfoState, AccountInfoSideEffect>(AccountInfoState())
@@ -36,6 +38,16 @@ class AccountInfoViewModel @Inject constructor(
                 reduce { state.copy(isLoading = false) }
                 postSideEffect(AccountInfoSideEffect.LoadUserInfoFailure)
             }
+        }
+    }
+
+    fun loadTokenUsage() = intent {
+        when (val result = getDailyTokenUsageUseCase()) {
+            is AppResult.Success -> reduce {
+                state.copy(tokenUsagePercent = result.data.usagePercent)
+            }
+            // 계정 정보 화면의 보조 정보라 조회에 실패해도 별도 안내 없이 비워 둔다.
+            is AppResult.Failure -> Unit
         }
     }
 
