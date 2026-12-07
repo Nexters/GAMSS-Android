@@ -10,7 +10,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 
@@ -65,13 +65,11 @@ internal fun rememberGoogleCredentialLauncher(
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val credentialRequest = remember(googleWebClientId) {
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setServerClientId(googleWebClientId)
-            .setFilterByAuthorizedAccounts(false)
-            .build()
+        // API 37 기기의 Play 양자내성 서명 빌드에서 GetGoogleIdOption 은 시스템 선택 화면을 표시하지 못해 버튼 흐름 옵션을 쓴다.
+        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(googleWebClientId).build()
 
         GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
+            .addCredentialOption(signInWithGoogleOption)
             .build()
     }
 
